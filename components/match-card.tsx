@@ -18,7 +18,7 @@ export function MatchStatusPill({ match, countdown }: { match: Match; countdown?
   const now = useNow();
   switch (match.status) {
     case "live":
-      return <LiveBadge detail={<MatchClock clock={match.clock} template={templateOf(match)} />} />;
+      return <LiveBadge detail={<MatchClock match={match} />} />;
     case "delayed":
       return <DelayedPlate>Delayed{match.status_note ? `, ${match.status_note}` : ""}</DelayedPlate>;
     case "completed":

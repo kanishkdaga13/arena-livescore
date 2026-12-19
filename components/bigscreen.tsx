@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { LeaderboardRow, Match, Post } from "@/lib/types";
-import { templateOf } from "@/lib/types";
+
 import { fmtTime, STAGE_LABEL } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useLiveMatch } from "./realtime-matches";
@@ -77,7 +77,7 @@ function LiveSlide({ match }: { match: Match }) {
   return (
     <div className="w-full max-w-[86vw]">
       <div className="mb-[3vh] flex items-center gap-[1.5vw] text-[3.6vh] font-semibold">
-        <LiveBadge className="text-[3vh]" detail={<MatchClock clock={m.clock} template={templateOf(m)} />} />
+        <LiveBadge className="text-[3vh]" detail={<MatchClock match={m} />} />
         <SportIcon icon={sport.icon} className="size-[4.5vh]" />
         <span>
           {sport.name} <span className="text-muted-foreground">{m.category!.name}, {m.title ?? STAGE_LABEL[m.stage]}</span>

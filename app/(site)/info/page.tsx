@@ -32,7 +32,7 @@ export default async function InfoPage() {
         </div>
       </Section>
       <Section title="Contacts">
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {contacts.map((c) => (
             <li key={c.id} className="flex items-center gap-3 rounded-md border bg-card p-3">
               {c.sport ? <SportIcon icon={c.sport.icon} color={c.sport.color} className="size-5" /> : null}

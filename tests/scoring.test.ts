@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ENGINES, replay, type ScoreEvent } from "@/lib/scoring";
+import { clockLabel } from "@/components/match-clock";
 import { cricket } from "@/lib/scoring/cricket";
 import { parseTime, rank } from "@/lib/scoring/individual";
 
@@ -86,5 +87,15 @@ describe("individual", () => {
     expect(parseTime("1:02.50")).toBe(62.5);
     const r = rank([{ result: 11.2 }, { result: 10.9 }, { result: 11.2 }, { result: null }], "race");
     expect(r.map((x) => x.position)).toEqual([2, 1, 2, null]);
+  });
+});
+
+describe("match clock", () => {
+  it("counts up, then stops at full time", () => {
+    expect(clockLabel("goals", 0, 1, 25)).toBe("1'");
+    expect(clockLabel("goals", 24 * 60 + 59, 1, 25)).toBe("25'");
+    expect(clockLabel("goals", 637 * 60, 2, 25)).toBe("50+'");
+    expect(clockLabel("basketball", 631 * 60, 3, 12)).toBe("36:00+");
+    expect(clockLabel("kabaddi", 75, 1)).toBe("1:15");
   });
 });
