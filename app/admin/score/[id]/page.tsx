@@ -3,11 +3,14 @@ import { requireStaff } from "@/lib/auth";
 import { serverClient } from "@/lib/supabase/server";
 import { MATCH_SELECT, type SquadMember } from "@/lib/queries";
 import { isIndividual } from "@/lib/scoring";
-import { templateOf, type Match, type MatchEvent, type Participant, type Team } from "@/lib/types";
+import type { ScoringState } from "@/lib/scoring/sync";
+import { templateOf, type Match, type Participant, type Team } from "@/lib/types";
 import { Scorer } from "@/components/admin/scorer";
 import { ResultsSheet } from "@/components/admin/results-sheet";
 
 export const metadata = { title: "Scorer" };
+/** Match alerts are sent after the reply, so leave room for a large fan-out. */
+export const maxDuration = 60;
 
 export default async function ScorePage({ params }: PageProps<"/admin/score/[id]">) {
   await requireStaff();
@@ -34,11 +37,12 @@ export default async function ScorePage({ params }: PageProps<"/admin/score/[id]
   }
 
   const ids = [m.home_team_id, m.away_team_id].filter(Boolean) as string[];
-  const [{ data: events }, { data: squads }] = await Promise.all([
-    supabase.from("match_events").select("*").eq("match_id", id).order("id", { ascending: false }).limit(30),
+  const [{ data: state, error }, { data: squads }] = await Promise.all([
+    supabase.rpc("scoring_state", { p_match: id }),
     ids.length
       ? supabase.from("team_players").select("team_id, jersey_no, position, is_captain, player:players(*)").in("team_id", ids).order("jersey_no", { nullsFirst: false })
       : Promise.resolve({ data: [] }),
   ]);
-  return <Scorer match={m} events={(events ?? []) as MatchEvent[]} squads={(squads ?? []) as unknown as SquadMember[]} />;
+  if (error) throw new Error(error.message);
+  return <Scorer match={m} state={state as ScoringState} squads={(squads ?? []) as unknown as SquadMember[]} />;
 }

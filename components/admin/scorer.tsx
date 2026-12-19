@@ -1,10 +1,12 @@
 "use client";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
-import { ArrowLeft, Flag, Pause, Play, SkipForward, Undo2 } from "lucide-react";
-import { clockAction, recordEvent, setStatus, undoLast } from "@/app/admin/_actions/scoring";
+import { ArrowLeft, Check, CloudOff, Flag, Pause, Play, RefreshCw, SkipForward, Undo2 } from "lucide-react";
+import { clockAction, setStatus } from "@/app/admin/_actions/scoring";
 import type { SquadMember } from "@/lib/queries";
 import type { ScoreEvent, Side } from "@/lib/scoring";
+import { project } from "@/lib/scoring/queue";
+import { ScoreSync, SyncError, type ScoringState, type SyncReply, type SyncRequest, type SyncSnapshot } from "@/lib/scoring/sync";
 import type { CricketState } from "@/lib/scoring/cricket";
 import type { ChessState } from "@/lib/scoring/chess";
 import { configOf, templateOf, type Match, type MatchEvent } from "@/lib/types";
@@ -18,14 +20,68 @@ import { NativeSelect } from "../ui/native-select";
 
 type Picker = { side: Side; title: string; onPick: (playerId: string | null) => void } | null;
 
-export function Scorer({ match: initial, events: initialEvents, squads }: { match: Match; events: MatchEvent[]; squads: SquadMember[] }) {
-  const [match, setMatch] = useState(initial);
-  const [events, setEvents] = useState(initialEvents);
+async function postTaps(matchId: string, body: SyncRequest): Promise<SyncReply> {
+  let res: Response;
+  try {
+    res = await fetch(`/api/score/${matchId}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(12_000) });
+  } catch {
+    throw new SyncError("offline", "No connection");
+  }
+  if (res.ok) return res.json();
+  const message = ((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? "The server refused the taps";
+  if (res.status === 401) throw new SyncError("signin", "You have been signed out");
+  throw res.status >= 500 ? new SyncError("offline", "The server isn't answering") : new SyncError("rejected", message);
+}
+
+/** Seconds on the match clock right now, so a tap sent later still carries the right minute. */
+const clockNow = (c: Match["clock"] | null) =>
+  !c ? null : (c.base_seconds ?? 0) + (c.running && c.started_at ? Math.max(0, Math.floor((Date.now() - Date.parse(c.started_at)) / 1000)) : 0);
+
+export function Scorer({ match: initial, state, squads }: { match: Match; state: ScoringState; squads: SquadMember[] }) {
+  const ctx = useMemo(() => {
+    const names = new Map(squads.map((s) => [s.player.id, s.player.full_name]));
+    return {
+      homeName: initial.home?.name ?? "Home",
+      awayName: initial.away?.name ?? "Away",
+      playerName: (id: string | null | undefined) => (id ? names.get(id) ?? null : null),
+    };
+  }, [initial, squads]);
+  const [sync] = useState(() => new ScoreSync(initial, state, ctx, (r) => postTaps(initial.id, r)));
+  const snap = useSyncExternalStore(sync.subscribe, sync.getSnapshot, sync.getServerSnapshot);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const [picker, setPicker] = useState<Picker>(null);
   const [askPlayers, setAskPlayers] = useState(true);
   const [ending, setEnding] = useState(false);
+
+  useEffect(() => {
+    let store: Storage | null = null;
+    try {
+      store = window.localStorage;
+    } catch {
+      // storage blocked: taps are kept in memory only
+    }
+    sync.start(store);
+    const wake = () => document.visibilityState === "visible" && void sync.flush();
+    const leaving = (e: BeforeUnloadEvent) => sync.getSnapshot().ops.length && e.preventDefault();
+    window.addEventListener("online", wake);
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("beforeunload", leaving);
+    return () => {
+      sync.stop();
+      window.removeEventListener("online", wake);
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("beforeunload", leaving);
+    };
+  }, [sync]);
+
+  // the score on screen includes taps that are still waiting to be sent
+  const view = useMemo(() => project(snap.match, snap.base, snap.ops, ctx), [snap.match, snap.base, snap.ops, ctx]);
+  const match = useMemo<Match>(
+    () => (snap.ops.length && view.score ? { ...snap.match, score: { state: view.score.state, display: view.score.display } } : snap.match),
+    [snap.match, snap.ops.length, view],
+  );
+  const events = useMemo(() => [...view.events].reverse(), [view]);
   const template = templateOf(match);
   const config = configOf(match);
   const live = match.status === "live" || match.status === "delayed";
@@ -34,21 +90,31 @@ export function Scorer({ match: initial, events: initialEvents, squads }: { matc
   const squad = (side: Side) => squads.filter((s) => s.team_id === (side === "home" ? match.home_team_id : match.away_team_id));
   const name = (side: Side) => (side === "home" ? match.home?.name : match.away?.name) ?? side;
 
-  const run = (fn: () => Promise<{ ok: true; match: Match; events?: MatchEvent[] } | { ok: false; error: string }>) =>
+  /** Clock and status changes need the server, and every earlier tap has to be in first. */
+  const run = (fn: () => ReturnType<typeof setStatus>) =>
     start(async () => {
       setError(null);
-      const r = await fn();
-      if (!r.ok) {
-        setError(r.error);
+      const fail = (message: string) => {
+        setError(message);
         if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
-        return;
+      };
+      await sync.flush();
+      if (sync.getSnapshot().ops.length) return fail("Your taps haven't been sent yet. Scoring still works, but the clock and match status need a connection.");
+      try {
+        const r = await fn();
+        if (!r.ok) return fail(r.error);
+        if (r.state) sync.adopt(r.state);
+        if (navigator.vibrate) navigator.vibrate(30);
+      } catch {
+        fail("No connection. Scoring still works, but the clock and match status need a connection.");
       }
-      setMatch(r.match);
-      if (r.events) setEvents([...r.events].reverse().slice(0, 30));
-      if (navigator.vibrate) navigator.vibrate(30);
     });
 
-  const send = (ev: ScoreEvent) => run(() => recordEvent(match.id, ev));
+  const send = (ev: ScoreEvent) => {
+    setError(null);
+    sync.tap({ ...ev, period: ev.period ?? match.clock?.period ?? null, clock_seconds: ev.clock_seconds ?? clockNow(match.clock) });
+    if (navigator.vibrate) navigator.vibrate(30);
+  };
 
   /** Ask for a player (optional) then send. */
   const withPlayer = (side: Side, title: string, build: (pid: string | null) => ScoreEvent) => {
@@ -117,25 +183,26 @@ export function Scorer({ match: initial, events: initialEvents, squads }: { matc
 
         {error ? (
           <p role="alert" className="mb-2 rounded-md border-2 border-signal bg-card p-3 text-[15px] font-semibold text-signal">
-            Not recorded: {error}
+            {error}
           </p>
         ) : null}
 
         {/* what was just recorded, and how to take it back */}
         <div className="overflow-hidden rounded-md border-2 border-strong">
-          <p key={last?.id ?? "none"} className={cn("bg-foreground px-3 py-2.5 text-[17px] font-bold text-background", last && "recorded-flash")} role="status">
+          <p key={last?.client_id ?? last?.id ?? "none"} className={cn("bg-foreground px-3 py-2.5 text-[17px] font-bold text-background", last && "recorded-flash")} role="status">
             {pending ? "Saving…" : last ? <>Recorded: {scorerText(last, name)}</> : "Nothing recorded yet"}
           </p>
           <Button
             variant="ghost"
             className="h-14 w-full justify-start rounded-none bg-card text-[17px]"
             disabled={pending || !last}
-            onClick={() => run(() => undoLast(match.id))}
+            onClick={() => sync.undoLast()}
           >
             <Undo2 className="size-5" />
             <span className="truncate">{last ? `Undo: ${scorerText(last, name)}` : "Undo"}</span>
           </Button>
         </div>
+        <SyncLine snap={snap} onRetry={() => void sync.flush()} onDiscard={() => sync.discard()} />
 
         {/* match controls */}
         <div className="mt-3 flex flex-wrap gap-2">
@@ -191,7 +258,7 @@ export function Scorer({ match: initial, events: initialEvents, squads }: { matc
         <h2 className="mb-2 mt-6 text-[15px] font-semibold text-muted-foreground">Earlier</h2>
         <ol className="ruled text-[15px]">
           {events.filter((e) => !e.undone).slice(1, 15).map((e) => (
-            <li key={e.id} className="bg-card px-3 py-2">
+            <li key={e.client_id ?? e.id} className="bg-card px-3 py-2">
               {scorerText(e, name)}
             </li>
           ))}
@@ -217,6 +284,38 @@ export function Scorer({ match: initial, events: initialEvents, squads }: { matc
       </Dialog>
 
       <EndDialog open={ending} onClose={() => setEnding(false)} match={match} onEnd={(o) => { setEnding(false); run(() => setStatus(match.id, o.walkover ? "walkover" : "completed", o)); }} />
+    </div>
+  );
+}
+
+/** Whether the taps have reached the server, and what to do when they have not. */
+function SyncLine({ snap, onRetry, onDiscard }: { snap: SyncSnapshot; onRetry: () => void; onDiscard: () => void }) {
+  const n = snap.ops.length;
+  const p = snap.problem;
+  const taps = `${n} tap${n === 1 ? "" : "s"}`;
+  if (!p || !n) {
+    return (
+      <p className="mt-1.5 flex min-h-6 items-center gap-1.5 text-[15px] text-muted-foreground">
+        {n ? <><RefreshCw className="size-4" aria-hidden />Sending…</> : <><Check className="size-4" aria-hidden />All taps saved</>}
+      </p>
+    );
+  }
+  const text = {
+    offline: `${p.message}. ${taps} kept on this phone and will send automatically. Keep scoring, and keep this page open.`,
+    signin: `You have been signed out. ${taps} kept on this phone. Sign in again to send ${n === 1 ? "it" : "them"}.`,
+    closed: `This match is no longer live, so ${taps} could not be saved. Ask a coordinator to correct the score if it is wrong.`,
+    rejected: `${taps} could not be saved: ${p.message}`,
+  }[p.kind];
+  return (
+    <div role="status" className="mt-2 rounded-md border-2 border-strong bg-card p-3 text-[15px]">
+      <p className="flex gap-2 font-semibold"><CloudOff className="mt-0.5 size-5 shrink-0" aria-hidden />{text}</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {p.kind === "signin" ? <Button asChild><Link href={`/login?next=/admin/score/${snap.match.id}`}>Sign in</Link></Button> : null}
+        {p.kind === "offline" || p.kind === "rejected" ? <Button variant="outline" disabled={snap.sending} onClick={onRetry}>Try now</Button> : null}
+        {p.kind === "closed" || p.kind === "rejected" ? (
+          <Button variant="outline" onClick={() => confirm(`Discard ${taps}? This cannot be undone.`) && onDiscard()}>Discard {taps}</Button>
+        ) : null}
+      </div>
     </div>
   );
 }
