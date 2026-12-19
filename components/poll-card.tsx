@@ -32,8 +32,10 @@ export function PollCard({ poll }: { poll: Poll }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // votes are only shown after voting, so only then is a live connection worth holding
+  const watch = isConfigured && poll.is_open && Boolean(voted);
   useEffect(() => {
-    if (!isConfigured) return;
+    if (!watch) return;
     const supabase = browserClient();
     const ch = supabase
       .channel(`poll-${poll.id}`)
@@ -45,7 +47,7 @@ export function PollCard({ poll }: { poll: Poll }) {
     return () => {
       supabase.removeChannel(ch);
     };
-  }, [poll.id]);
+  }, [poll.id, watch]);
 
   const total = useMemo(() => options.reduce((a, o) => a + o.votes, 0), [options]);
   const showResults = Boolean(voted) || !poll.is_open;

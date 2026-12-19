@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { isPushEndpoint } from "@/lib/push-endpoint";
 import { adminClient } from "@/lib/supabase/admin";
 
 const Body = z.object({
-  endpoint: z.string().url().max(1000),
+  endpoint: z.string().max(1000).refine(isPushEndpoint),
   keys: z.object({ p256dh: z.string().max(200), auth: z.string().max(100) }),
 });
 
