@@ -56,12 +56,18 @@ export function PollCard({ poll }: { poll: Poll }) {
     if (voted || busy || !poll.is_open) return;
     setBusy(true);
     setError(null);
-    const { data, error } = await browserClient().rpc("cast_vote", { p_option: o.id, p_voter: deviceKey() });
+    // through the server, which limits how many votes one network can send
+    const res = await fetch("/api/vote", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ option_id: o.id, device: deviceKey() }),
+    }).catch(() => null);
+    const data = (await res?.json().catch(() => null)) as { counted?: boolean; error?: string } | null;
     setBusy(false);
-    if (error) return setError("Couldn't record your vote. Try again.");
+    if (!res?.ok) return setError(res?.status === 429 && data?.error ? data.error : "Couldn't record your vote. Try again.");
     localStorage.setItem(`arena-poll-${poll.id}`, o.id);
     setVoted(o.id);
-    if (data) setOptions((os) => os.map((x) => (x.id === o.id ? { ...x, votes: x.votes + 1 } : x)));
+    if (data?.counted) setOptions((os) => os.map((x) => (x.id === o.id ? { ...x, votes: x.votes + 1 } : x)));
   }
 
   return (

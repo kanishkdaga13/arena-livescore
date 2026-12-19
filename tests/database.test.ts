@@ -19,7 +19,7 @@ const SUPABASE = `
   grant usage on schema auth to anon, authenticated;
   create publication supabase_realtime;
   create schema storage;
-  create table storage.buckets (id text primary key, name text, public boolean);
+  create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
   create table storage.objects (id uuid, bucket_id text);`;
 
 let db: PGlite;
@@ -135,5 +135,53 @@ describe("top_performers", () => {
     await q(`insert into match_events (match_id, type, player_id, payload) values ($1, 'goal', $2, '{"kind":"own_goal"}')`, [m.id, p.id]);
     const rows = await q("select full_name, value::int from top_performers((select sport_id from categories where id = $1), 'goal', 8)", [category]);
     expect(rows).toEqual([{ full_name: "Pat", value: 1200 }]);
+  });
+});
+
+describe("security", () => {
+  const asRole = async <T>(role: string, fn: () => Promise<T>): Promise<T> => {
+    await db.exec(`set role ${role}`);
+    try {
+      return await fn();
+    } finally {
+      await db.exec("reset role");
+    }
+  };
+
+  it("lets only the server cast votes, once per device", async () => {
+    const [poll] = await q<{ id: string }>("insert into polls (question) values ('MVP?') returning id");
+    const [opt] = await q<{ id: string }>("insert into poll_options (poll_id, label) values ($1, 'Pat') returning id", [poll.id]);
+    await expect(asRole("anon", () => q("select cast_vote($1, 'device-123456')", [opt.id]))).rejects.toThrow(/permission denied/);
+    await expect(as(stranger, () => q("select cast_vote($1, 'device-123456')", [opt.id]))).rejects.toThrow(/permission denied/);
+    const vote = () => asRole("service_role", () => q<{ ok: boolean }>("select cast_vote($1, 'device-123456') as ok", [opt.id]));
+    expect(await vote()).toEqual([{ ok: true }]);
+    expect(await vote()).toEqual([{ ok: false }]);
+    expect(await q("select votes from poll_options where id = $1", [opt.id])).toEqual([{ votes: 1 }]);
+  });
+
+  it("counts hits per window and keeps the table from the public", async () => {
+    const hit = () => asRole("service_role", () => q<{ ok: boolean }>("select hit_rate_limit('test', '10.0.0.1', 2, 60) as ok"));
+    expect([(await hit())[0].ok, (await hit())[0].ok, (await hit())[0].ok]).toEqual([true, true, false]);
+    await expect(asRole("anon", () => q("select hit_rate_limit('test', 'x', 100, 60)"))).rejects.toThrow(/permission denied/);
+    await expect(as(stranger, () => q("select * from rate_limits"))).rejects.toThrow(/permission denied/);
+  });
+
+  it("refuses links that could run code", async () => {
+    const save = (url: string) => q("update fest_settings set registration_url = $1 where id = 1", [url]);
+    await q("insert into fest_settings (id, name) values (1, 'Arena') on conflict (id) do nothing");
+    await expect(save("javascript:alert(1)")).rejects.toThrow(/fest_settings_registration_url_link/);
+    await expect(save("data:text/html,<script>alert(1)</script>")).rejects.toThrow(/link/);
+    await expect(save("//evil.example")).rejects.toThrow(/link/);
+    await save("https://example.com/register");
+    await save("/rules");
+  });
+
+  it("shows coordinators the audit log of their own sport only", async () => {
+    const [other] = await q<{ id: string }>("insert into sports (slug, name, scoring_template) values ('chess', 'Chess', 'chess') returning id");
+    const [otherCat] = await q<{ id: string }>("insert into categories (sport_id, name) values ($1, 'Open') returning id", [other.id]);
+    const [mine] = await q<{ id: string }>("insert into matches (category_id, scheduled_at, title) values ($1, now(), 'mine') returning id", [category]);
+    const [theirs] = await q<{ id: string }>("insert into matches (category_id, scheduled_at, title) values ($1, now(), 'theirs') returning id", [otherCat.id]);
+    const seen = await as(coordinator, () => q<{ row_id: string }>("select row_id from audit_log where table_name = 'matches' and row_id = any($1)", [[mine.id, theirs.id]]));
+    expect(seen.map((r) => r.row_id)).toEqual([mine.id]);
   });
 });

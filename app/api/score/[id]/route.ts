@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { serverClient } from "@/lib/supabase/server";
 import { notifyMatchFollowers } from "@/lib/push";
+import { crossSite, sameOrigin } from "@/lib/rate-limit";
 import type { SyncReply } from "@/lib/scoring/sync";
 
 /** Alerts go out after the reply, so leave room for a large fan-out. */
@@ -27,6 +28,7 @@ const ALERT_WINDOW_MS = 5 * 60_000;
 
 /** Save a batch of taps. The database does it in one call, as the signed-in scorer. */
 export async function POST(req: Request, { params }: RouteContext<"/api/score/[id]">) {
+  if (!sameOrigin(req)) return crossSite();
   const { id } = await params;
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success || !z.string().uuid().safeParse(id).success) return NextResponse.json({ error: "Invalid request" }, { status: 400 });

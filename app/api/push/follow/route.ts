@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { adminClient } from "@/lib/supabase/admin";
+import { clientIp, crossSite, sameOrigin, tooMany, underLimit } from "@/lib/rate-limit";
 
 const Body = z.object({
   endpoint: z.string().url().max(1000),
@@ -10,6 +11,8 @@ const Body = z.object({
 });
 
 export async function POST(req: Request) {
+  if (!sameOrigin(req)) return crossSite();
+  if (!(await underLimit("push-follow", clientIp(req), 300, 600))) return tooMany();
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   const { endpoint, target_type, target_id, follow } = parsed.data;

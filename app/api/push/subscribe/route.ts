@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isPushEndpoint } from "@/lib/push-endpoint";
 import { adminClient } from "@/lib/supabase/admin";
+import { clientIp, crossSite, sameOrigin, tooMany, underLimit } from "@/lib/rate-limit";
 
 const Body = z.object({
   endpoint: z.string().max(1000).refine(isPushEndpoint),
@@ -9,6 +10,8 @@ const Body = z.object({
 });
 
 export async function POST(req: Request) {
+  if (!sameOrigin(req)) return crossSite();
+  if (!(await underLimit("push-subscribe", clientIp(req), 30, 600))) return tooMany();
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid subscription" }, { status: 400 });
   const { endpoint, keys } = parsed.data;
