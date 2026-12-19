@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { serverClient } from "@/lib/supabase/server";
+import { badLink, isWebLink } from "@/lib/links";
 import type { ActionState } from "@/components/admin/action-form";
 
 const s = (f: FormData, k: string) => {
@@ -15,6 +16,8 @@ const fail = (e: { message: string } | null): ActionState => (e ? { ok: false, m
 export async function createPost(_: ActionState, f: FormData): Promise<ActionState> {
   const title = s(f, "title");
   if (!title) return { ok: false, message: "Title is required" };
+  const linkError = badLink({ "Cover image": s(f, "cover_url") });
+  if (linkError) return { ok: false, message: linkError };
   const supabase = await serverClient();
   const { error } = await supabase.from("posts").insert({
     kind: s(f, "kind") ?? "announcement",
@@ -32,6 +35,8 @@ export async function createPost(_: ActionState, f: FormData): Promise<ActionSta
 }
 
 export async function togglePost(id: string, field: "published" | "is_ticker" | "is_pinned", value: boolean) {
+  // server actions can be called with any arguments, so check them again here
+  if (!["published", "is_ticker", "is_pinned"].includes(field) || typeof value !== "boolean") return;
   const supabase = await serverClient();
   await supabase.from("posts").update({ [field]: value }).eq("id", id);
   revalidatePath("/", "layout");
@@ -44,9 +49,23 @@ export async function deletePost(id: string) {
 }
 
 // ---------- media ----------
-export async function addMedia(input: { url: string; thumb_url?: string | null; kind: "photo" | "video"; caption?: string | null; sport_id?: string | null; match_id?: string | null; fest_day?: number | null; is_highlight?: boolean }) {
+const MediaInput = z.object({
+  url: z.string().max(1000).refine(isWebLink, "Link must start with https://"),
+  thumb_url: z.string().max(1000).refine(isWebLink, "Link must start with https://").nullish(),
+  kind: z.enum(["photo", "video"]),
+  caption: z.string().max(300).nullish(),
+  sport_id: z.string().uuid().nullish(),
+  match_id: z.string().uuid().nullish(),
+  fest_day: z.number().int().min(1).max(10).nullish(),
+  is_highlight: z.boolean().optional(),
+});
+
+export async function addMedia(input: z.input<typeof MediaInput>) {
+  // only the known fields reach the database, so a caller cannot set uploaded_by or other columns
+  const parsed = MediaInput.safeParse(input);
+  if (!parsed.success) return { ok: false as const, error: parsed.error.issues[0]?.message ?? "Invalid media" };
   const supabase = await serverClient();
-  const { error } = await supabase.from("media").insert(input);
+  const { error } = await supabase.from("media").insert(parsed.data);
   if (error) return { ok: false as const, error: error.message };
   revalidatePath("/gallery");
   return { ok: true as const };
@@ -80,9 +99,13 @@ export async function createPoll(_: ActionState, f: FormData): Promise<ActionSta
   return { ok: true, message: "Poll created" };
 }
 
+const PollPatch = z.object({ is_open: z.boolean().optional(), is_hidden: z.boolean().optional() }).strict();
+
 export async function updatePoll(id: string, patch: { is_open?: boolean; is_hidden?: boolean }) {
+  const parsed = PollPatch.safeParse(patch);
+  if (!parsed.success) return;
   const supabase = await serverClient();
-  await supabase.from("polls").update(patch).eq("id", id);
+  await supabase.from("polls").update(parsed.data).eq("id", id);
   revalidatePath("/polls");
 }
 
@@ -94,6 +117,8 @@ export async function deletePoll(id: string) {
 
 // ---------- settings ----------
 export async function saveSettings(_: ActionState, f: FormData): Promise<ActionState> {
+  const linkError = badLink({ "Registration link": s(f, "registration_url"), "Rulebook link": s(f, "rulebook_url") });
+  if (linkError) return { ok: false, message: linkError };
   const supabase = await serverClient();
   const { error } = await supabase.from("fest_settings").upsert({
     id: 1,
@@ -136,6 +161,8 @@ export async function savePoints(_: ActionState, f: FormData): Promise<ActionSta
 export async function addSponsor(_: ActionState, f: FormData): Promise<ActionState> {
   const name = s(f, "name");
   if (!name) return { ok: false, message: "Name is required" };
+  const linkError = badLink({ "Logo URL": s(f, "logo_url"), Website: s(f, "website") });
+  if (linkError) return { ok: false, message: linkError };
   const supabase = await serverClient();
   const { error } = await supabase.from("sponsors").insert({ name, tier: s(f, "tier") ?? "partner", logo_url: s(f, "logo_url"), website: s(f, "website"), sort_order: Number(s(f, "sort_order") ?? 100) });
   if (error) return fail(error);
@@ -171,6 +198,8 @@ export async function addSport(_: ActionState, f: FormData): Promise<ActionState
   const name = s(f, "name");
   const template = s(f, "scoring_template");
   if (!name || !template) return { ok: false, message: "Name and scoring template are required" };
+  const linkError = badLink({ "Rulebook link": s(f, "rulebook_url") });
+  if (linkError) return { ok: false, message: linkError };
   let config: Record<string, unknown> = {};
   try {
     config = JSON.parse(s(f, "config") ?? "{}");
@@ -199,6 +228,8 @@ export async function addSport(_: ActionState, f: FormData): Promise<ActionState
 export async function updateSportRules(_: ActionState, f: FormData): Promise<ActionState> {
   const id = s(f, "id");
   if (!id) return { ok: false, message: "Missing sport" };
+  const linkError = badLink({ "Rulebook link": s(f, "rulebook_url") });
+  if (linkError) return { ok: false, message: linkError };
   const supabase = await serverClient();
   const { error } = await supabase.from("sports").update({ rules_md: s(f, "rules_md"), rulebook_url: s(f, "rulebook_url") }).eq("id", id);
   if (error) return fail(error);

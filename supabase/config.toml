@@ -1,8 +1,33 @@
 project_id = "arena"
 
+# These settings apply to the local Supabase. Set the same values on the hosted project
+# under Authentication in the Supabase dashboard (see docs/security.md).
 [auth]
 site_url = "http://localhost:3000"
 additional_redirect_urls = ["http://localhost:3000/auth/callback"]
+# Supabase stores passwords as bcrypt hashes; these make the passwords themselves harder to guess.
+minimum_password_length = 10
+password_requirements = "lower_upper_letters_digits"
+# Sign-ins last an hour before the browser quietly refreshes them.
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+
+[auth.rate_limit]
+# Sign-in emails sent per hour, for the whole project.
+email_sent = 30
+# Sign-in and sign-up attempts per 5 minutes, per IP address.
+sign_in_sign_ups = 30
+# One-time code and link checks per 5 minutes, per IP address.
+token_verifications = 30
 
 [auth.email]
 enable_confirmations = true
+# Changing an account's email needs a confirmation from both the old and the new address.
+double_confirm_changes = true
+# Changing a password needs a recent sign-in.
+secure_password_change = true
+# One sign-in email per address per minute.
+max_frequency = "60s"
+# Sign-in links stop working after an hour.
+otp_expiry = 3600

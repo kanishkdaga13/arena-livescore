@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { serverClient } from "@/lib/supabase/server";
+import { isWebLink } from "@/lib/links";
 import { describeClash, findClashes, loadBookings } from "@/lib/fixtures/load";
 import { DEFAULT_MINUTES } from "@/lib/fixtures/duration";
 import type { ScoringTemplate } from "@/lib/scoring/types";
@@ -23,11 +24,11 @@ const MatchInput = z.object({
   home_team_id: uuidOrNull,
   away_team_id: uuidOrNull,
   venue_id: uuidOrNull,
-  scheduled_at: z.string().min(10),
+  scheduled_at: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "pick a date and time"),
   duration_minutes: numOrNull.refine((n) => n === null || (Number.isInteger(n) && n >= 5 && n <= 720), "use 5 to 720 minutes"),
   status: z.enum(["scheduled", "live", "delayed", "completed", "cancelled", "walkover"]),
   status_note: strOrNull,
-  stream_url: strOrNull,
+  stream_url: strOrNull.refine(isWebLink, "must start with https://"),
   next_match_id: uuidOrNull,
   next_match_slot: z.preprocess((v) => (v === "" ? null : v), z.enum(["home", "away"]).nullable()),
 });
