@@ -111,6 +111,11 @@ export interface Match {
   clock: MatchClock;
   next_match_id: string | null;
   next_match_slot: "home" | "away" | null;
+  /** null: the sport's usual length */
+  duration_minutes?: number | null;
+  /** "A1": filled by the winner of group A */
+  home_source?: string | null;
+  away_source?: string | null;
   stream_url: string | null;
   updated_at: string;
   category?: Category & { sport: Sport };

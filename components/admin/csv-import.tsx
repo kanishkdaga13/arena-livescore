@@ -82,6 +82,14 @@ export function CsvImport() {
               {result.errors.slice(0, 50).map((e, i) => <li key={i}>{e}</li>)}
             </ul>
           ) : null}
+          {result.clashes?.length ? (
+            <>
+              <p className="mt-3 font-semibold">{result.clashes.length} double booking{result.clashes.length === 1 ? "" : "s"} to sort out:</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                {result.clashes.slice(0, 50).map((c, i) => <li key={i}>{c}</li>)}
+              </ul>
+            </>
+          ) : null}
         </div>
       ) : null}
     </div>

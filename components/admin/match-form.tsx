@@ -60,6 +60,9 @@ export function MatchForm({ match, categories, teams, venues, siblings }: { matc
         <Field label="Start (IST)">
           <Input type="datetime-local" name="scheduled_at" required defaultValue={match ? toLocalIST(match.scheduled_at) : ""} />
         </Field>
+        <Field label="Length (minutes)" hint="Used to spot clashes. Leave empty for the sport's usual length.">
+          <Input name="duration_minutes" inputMode="numeric" defaultValue={match?.duration_minutes ?? ""} />
+        </Field>
         <Field label="Status">
           <NativeSelect name="status" defaultValue={match?.status ?? "scheduled"}>
             {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}

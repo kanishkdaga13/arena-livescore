@@ -1,9 +1,10 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { serverClient } from "@/lib/supabase/server";
+import { describeClash, findClashes, loadBookings } from "@/lib/fixtures/load";
 
 export type ImportKind = "teams" | "players" | "fixtures";
-export type ImportResult = { inserted: number; errors: string[] };
+export type ImportResult = { inserted: number; errors: string[]; clashes?: string[] };
 type Row = Record<string, string>;
 
 const norm = (s: string | undefined) => (s ?? "").trim().toLowerCase();
@@ -30,6 +31,7 @@ export async function importRows(kind: ImportKind, rows: Row[]): Promise<ImportR
   const venueOf = (v: string) => (venues ?? []).find((c) => norm(c.name) === norm(v) || norm(c.short_name ?? "") === norm(v));
 
   let inserted = 0;
+  let clashes: string[] = [];
   if (kind === "teams") {
     const out = [];
     for (const [i, r] of rows.entries()) {
@@ -112,11 +114,16 @@ export async function importRows(kind: ImportKind, rows: Row[]): Promise<ImportR
       });
     }
     if (out.length) {
-      const { error } = await supabase.from("matches").insert(out);
+      const { data: added, error } = await supabase.from("matches").insert(out).select("id");
       if (error) errors.push(error.message);
-      else inserted = out.length;
+      else {
+        inserted = out.length;
+        const { slots, places } = await loadBookings(supabase);
+        const label = new Map(slots.map((x) => [x.id, x.label]));
+        clashes = findClashes(slots, places, new Set(added.map((m) => m.id as string))).map((c) => `${label.get(c.b.id)}: ${describeClash(c, c.b.id)}`);
+      }
     }
   }
   revalidatePath("/", "layout");
-  return { inserted, errors };
+  return { inserted, errors, clashes };
 }

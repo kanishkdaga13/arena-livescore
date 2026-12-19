@@ -3,6 +3,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { serverClient } from "@/lib/supabase/server";
+import { describeClash, findClashes, loadBookings } from "@/lib/fixtures/load";
+import { DEFAULT_MINUTES } from "@/lib/fixtures/duration";
+import type { ScoringTemplate } from "@/lib/scoring/types";
 import type { ActionState } from "@/components/admin/action-form";
 
 const uuidOrNull = z.preprocess((v) => (v === "" || v == null ? null : v), z.string().uuid().nullable());
@@ -21,6 +24,7 @@ const MatchInput = z.object({
   away_team_id: uuidOrNull,
   venue_id: uuidOrNull,
   scheduled_at: z.string().min(10),
+  duration_minutes: numOrNull.refine((n) => n === null || (Number.isInteger(n) && n >= 5 && n <= 720), "use 5 to 720 minutes"),
   status: z.enum(["scheduled", "live", "delayed", "completed", "cancelled", "walkover"]),
   status_note: strOrNull,
   stream_url: strOrNull,
@@ -35,6 +39,27 @@ export async function saveMatch(_: ActionState, form: FormData): Promise<ActionS
   const { id, scheduled_at, ...rest } = parsed.data;
   const row = { ...rest, scheduled_at: new Date(`${scheduled_at}:00+05:30`).toISOString() };
   const supabase = await serverClient();
+
+  if (form.get("confirm") !== "on" && ["scheduled", "live", "delayed"].includes(row.status)) {
+    const [{ slots, places }, { data: cat }] = await Promise.all([
+      loadBookings(supabase),
+      supabase.from("categories").select("scoring_template, sport:sports(scoring_template)").eq("id", row.category_id).maybeSingle(),
+    ]);
+    const c = cat as unknown as { scoring_template: ScoringTemplate | null; sport: { scoring_template: ScoringTemplate } } | null;
+    const self = id ?? "new";
+    const mine = {
+      id: self, label: "This fixture", venueId: row.venue_id, start: Date.parse(row.scheduled_at), categoryId: row.category_id,
+      minutes: row.duration_minutes ?? DEFAULT_MINUTES[c?.scoring_template ?? c?.sport.scoring_template ?? "goals"],
+      teams: [row.home_team_id, row.away_team_id].filter(Boolean) as string[],
+    };
+    const clashes = findClashes([...slots.filter((x) => x.id !== self), mine], places, new Set([self]));
+    if (clashes.length) {
+      const lines = clashes.slice(0, 6).map((x) => describeClash(x, self));
+      if (clashes.length > 6) lines.push(`and ${clashes.length - 6} more`);
+      return { ok: false, message: `Not saved yet.\n${lines.join("\n")}`, confirm: "Save it anyway" };
+    }
+  }
+
   const res = id ? await supabase.from("matches").update(row).eq("id", id).select("id").single() : await supabase.from("matches").insert(row).select("id").single();
   if (res.error) return { ok: false, message: res.error.message };
   revalidatePath("/admin/matches");

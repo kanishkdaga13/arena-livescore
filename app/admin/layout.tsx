@@ -17,6 +17,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const nav = [
     { href: "/admin", label: "Dashboard", show: true },
     { href: "/admin/matches", label: "Matches", show: true },
+    { href: "/admin/fixtures", label: "Generate fixtures", show: coord },
+    { href: "/admin/clashes", label: "Clashes", show: coord },
     { href: "/admin/import", label: "CSV import", show: coord },
     { href: "/admin/sports", label: "Sports", show: coord },
     { href: "/admin/posts", label: "Announcements", show: coord },
