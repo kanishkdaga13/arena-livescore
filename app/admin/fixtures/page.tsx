@@ -16,7 +16,7 @@ export default async function GenerateFixtures() {
   const staff = await requireStaff();
   if (!staff.isSuper && !staff.coordinatorSports.length) redirect("/admin?error=forbidden");
   const db = await serverClient();
-  let cq = db.from("categories").select("id, name, sport_id, competition_format, scoring_template, sport:sports(name, scoring_template), teams(count), matches(count)").order("sort_order");
+  let cq = db.from("categories").select("id, name, sport_id, competition_format, scoring_template, sport:sports(name, scoring_template), teams:teams!teams_category_id_fkey(count), matches:matches!matches_category_id_fkey(count)").order("sort_order");
   let wq = db.from("matches").select("category_id, home_team_id, away_team_id, home_source, away_source, category:categories!inner(sport_id)").eq("status", "scheduled").or("home_source.not.is.null,away_source.not.is.null");
   if (!staff.isSuper) {
     cq = cq.in("sport_id", staff.coordinatorSports);

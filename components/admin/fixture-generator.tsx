@@ -6,7 +6,6 @@ import { fmtDateTime } from "@/lib/format";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { NativeSelect } from "../ui/native-select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { Field } from "./action-form";
 
 export interface GeneratorCategory {
@@ -163,19 +162,15 @@ export function FixtureGenerator({ categories, venues, from, to }: { categories:
               {plan.groups.map((g) => <li key={g.name} className="rounded-md border bg-card p-3"><b>Group {g.name}</b><br />{g.teams.join(", ")}</li>)}
             </ul>
           ) : null}
-          <Table>
-            <TableHeader><TableRow><TableHead>When</TableHead><TableHead>Match</TableHead><TableHead>Stage</TableHead><TableHead>Ground</TableHead></TableRow></TableHeader>
-            <TableBody>
-              {plan.rows.map((r) => (
-                <TableRow key={r.key}>
-                  <TableCell>{fmtDateTime(new Date(r.start).toISOString())}</TableCell>
-                  <TableCell className="whitespace-normal font-semibold">{r.home} v {r.away}</TableCell>
-                  <TableCell className="whitespace-normal">{r.title}</TableCell>
-                  <TableCell>{r.venue}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <ol className="ruled text-sm">
+            {plan.rows.map((r) => (
+              <li key={r.key} className="grid gap-x-4 gap-y-0.5 bg-card p-3 sm:grid-cols-[11rem_1fr_16rem]">
+                <span className="tabular-nums">{fmtDateTime(new Date(r.start).toISOString())}</span>
+                <span className="text-[15px] font-semibold">{r.home} v {r.away}</span>
+                <span className="text-muted-foreground">{r.title}, {r.venue}</span>
+              </li>
+            ))}
+          </ol>
           {plan.existing ? (
             <div className="rounded-md border-2 border-signal bg-card p-3">
               <p className="text-sm font-semibold">This category already has {plan.existing} fixtures. None has started.</p>
