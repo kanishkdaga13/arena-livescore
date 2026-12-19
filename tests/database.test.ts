@@ -125,3 +125,15 @@ describe("create_fixtures", () => {
     await expect(create(coordinator, true)).rejects.toThrow(/already started/);
   });
 });
+
+describe("top_performers", () => {
+  it("adds up goals past 1000 rows, without own or undone goals", async () => {
+    const [m] = await q<{ id: string }>("insert into matches (category_id, home_team_id, away_team_id, scheduled_at) values ($1, $2, $3, now()) returning id", [category, teams[0].id, teams[1].id]);
+    const [p] = await q<{ id: string }>("insert into players (college_id, full_name) select college_id, 'Pat' from teams where id = $1 returning id", [teams[0].id]);
+    await q("insert into match_events (match_id, type, player_id) select $1, 'goal', $2 from generate_series(1, 1200)", [m.id, p.id]);
+    await q("insert into match_events (match_id, type, player_id, undone) values ($1, 'goal', $2, true)", [m.id, p.id]);
+    await q(`insert into match_events (match_id, type, player_id, payload) values ($1, 'goal', $2, '{"kind":"own_goal"}')`, [m.id, p.id]);
+    const rows = await q("select full_name, value::int from top_performers((select sport_id from categories where id = $1), 'goal', 8)", [category]);
+    expect(rows).toEqual([{ full_name: "Pat", value: 1200 }]);
+  });
+});

@@ -3,15 +3,18 @@ import Link from "next/link";
 import { getMedia, getSports } from "@/lib/queries";
 import { Gallery } from "@/components/gallery";
 import { Empty, PageShell, PageTitle } from "@/components/section";
+import { brief } from "@/lib/brief";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Gallery & highlights" };
 
+const load = brief((sport?: string, day?: number) => Promise.all([getMedia({ sport, day }), getSports()]), 30_000);
+
 export default async function GalleryPage({ searchParams }: PageProps<"/gallery">) {
   const sp = await searchParams;
   const sport = typeof sp.sport === "string" ? sp.sport : undefined;
-  const day = typeof sp.day === "string" ? Number(sp.day) : undefined;
-  const [items, sports] = await Promise.all([getMedia({ sport, day }), getSports()]);
+  const day = typeof sp.day === "string" && /^\d{1,2}$/.test(sp.day) ? Number(sp.day) : undefined;
+  const [items, sports] = await load(sport, day);
   const chip = (href: string, label: string, active: boolean) => (
     <Link key={href} href={href} scroll={false} aria-current={active ? "page" : undefined} className={cn("whitespace-nowrap rounded-full border px-3 py-1 text-sm font-semibold", active ? "border-primary bg-primary text-primary-foreground" : "hover:border-strong")}>
       {label}

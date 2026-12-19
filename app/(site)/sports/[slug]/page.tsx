@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FileText } from "lucide-react";
 import { getCategoryMatches, getPlacements, getSport, getStandings, getTopPerformers } from "@/lib/queries";
+import { brief } from "@/lib/brief";
 import { SportIcon } from "@/components/sport-icon";
 import { StandingsTable } from "@/components/standings-table";
 import { Bracket } from "@/components/bracket";
@@ -14,10 +15,12 @@ import { Empty, PageShell, Section } from "@/components/section";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-// Category tabs come from ?cat=, so this page renders per request (data queries are small).
+// Category tabs come from ?cat=, so this page renders per request; visitors share its data for a few seconds.
+const loadSport = brief((slug: string) => getSport(slug), 60_000);
+const loadCategory = brief((slug: string, id: string) => Promise.all([getStandings(id), getCategoryMatches(id), getPlacements([id]), getTopPerformers(slug)]));
 
 export async function generateMetadata({ params }: PageProps<"/sports/[slug]">): Promise<Metadata> {
-  const s = await getSport((await params).slug);
+  const s = await loadSport((await params).slug);
   return s ? { title: s.name, description: `${s.name} fixtures, results, standings and rules at Arena.` } : {};
 }
 
@@ -35,12 +38,10 @@ const LABELS: Record<string, [string, string]> = {
 export default async function SportPage({ params, searchParams }: PageProps<"/sports/[slug]">) {
   const { slug } = await params;
   const sp = await searchParams;
-  const sport = await getSport(slug);
+  const sport = await loadSport(slug);
   if (!sport) notFound();
   const cat = sport.categories.find((c) => c.id === sp.cat) ?? sport.categories[0];
-  const [standings, matches, placements, top] = cat
-    ? await Promise.all([getStandings(cat.id), getCategoryMatches(cat.id), getPlacements([cat.id]), getTopPerformers(slug)])
-    : [[], [], [], []];
+  const [standings, matches, placements, top] = cat ? await loadCategory(slug, cat.id) : [[], [], [], []];
   const template = cat?.scoring_template ?? sport.scoring_template;
   const groups = [...new Set(standings.map((s) => s.group_name))];
   const [forL, agL] = LABELS[template] ?? ["F", "A"];

@@ -4,28 +4,26 @@ import { festDays, getColleges, getMatches, getSettings, getSports, getVenues } 
 import { FixtureFilters } from "@/components/fixture-filters";
 import { MatchList } from "@/components/match-card";
 import { Empty, PageShell, PageTitle } from "@/components/section";
+import { brief } from "@/lib/brief";
 import { fmtDay, istDate } from "@/lib/format";
 import type { Match } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Fixtures & results" };
 
+const getFilters = brief(() => Promise.all([getSports(), getVenues(), getColleges(), getSettings()]), 60_000);
+const getList = brief((sport?: string, category?: string, day?: string, venue?: string, college?: string, status?: string) =>
+  getMatches({ sport, category, day, venue, college, status }));
+
 export default async function FixturesPage({ searchParams }: PageProps<"/fixtures">) {
   const sp = await searchParams;
   const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
-  const [sports, venues, colleges, settings] = await Promise.all([getSports(), getVenues(), getColleges(), getSettings()]);
+  const [sports, venues, colleges, settings] = await getFilters();
   const days = festDays(settings);
   // Without filters, show one fest day (today if the fest is on) to keep the page light on weak wifi.
   const narrowed = Boolean(one("sport") || one("category") || one("venue") || one("college") || one("status"));
   const today = istDate(new Date());
   const day = one("day") ?? (narrowed ? undefined : days.find((d) => d.date === today)?.date ?? days[0]?.date);
-  const matches = await getMatches({
-    sport: one("sport"),
-    category: one("category"),
-    day,
-    venue: one("venue"),
-    college: one("college"),
-    status: one("status"),
-  });
+  const matches = await getList(one("sport"), one("category"), day, one("venue"), one("college"), one("status"));
   const ordered = one("status") === "results" ? [...matches].reverse() : matches;
 
   const byDay = new Map<string, Match[]>();

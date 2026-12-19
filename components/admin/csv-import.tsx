@@ -76,7 +76,7 @@ export function CsvImport() {
       ) : null}
       {result ? (
         <div role="status" className="rounded-lg border p-3 text-sm">
-          <p className="font-semibold">Imported {result.inserted} rows.</p>
+          <p className="font-semibold">Added {result.inserted} new {kind === "teams" ? "or updated teams" : kind}.</p>
           {result.errors.length ? (
             <ul className="mt-2 list-disc space-y-0.5 pl-5 text-destructive">
               {result.errors.slice(0, 50).map((e, i) => <li key={i}>{e}</li>)}

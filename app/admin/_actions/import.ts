@@ -1,4 +1,5 @@
 "use server";
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { serverClient } from "@/lib/supabase/server";
 import { describeClash, findClashes, loadBookings } from "@/lib/fixtures/load";
@@ -51,34 +52,52 @@ export async function importRows(kind: ImportKind, rows: Row[]): Promise<ImportR
   }
 
   if (kind === "players") {
+    // The same name at the same college is the same person, in this file or already saved. Importing
+    // twice adds nothing, and someone who plays two sports stays one player (clash warnings rely on it).
+    const people = new Map<string, string>();
+    const key = (college: string, name: string) => `${college}|${norm(name)}`;
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await supabase.from("players").select("id, college_id, full_name").order("id").range(from, from + 999);
+      if (error) return { inserted: 0, errors: [error.message] };
+      data.forEach((p) => people.set(key(p.college_id, p.full_name), p.id));
+      if (data.length < 1000) break;
+    }
+    const catIds = [...new Set(rows.map((r) => (r.sport && r.category ? catOf(r.sport, r.category)?.id : undefined)).filter(Boolean))] as string[];
+    const { data: teams } = catIds.length ? await supabase.from("teams").select("id, name, category_id").in("category_id", catIds) : { data: [] };
+    const teamOf = new Map((teams ?? []).map((t) => [`${t.category_id}|${norm(t.name)}`, t.id as string]));
+
+    const players: { id: string; college_id: string; full_name: string; gender: string | null }[] = [];
+    const squad = new Map<string, { team_id: string; player_id: string; jersey_no: number | null; is_captain: boolean }>();
     for (const [i, r] of rows.entries()) {
       const col = collegeOf(r.college);
-      if (!col || !r.full_name?.trim()) {
+      const name = r.full_name?.trim();
+      if (!col || !name) {
         errors.push(`Row ${i + 2}: ${!col ? `unknown college "${r.college}"` : "missing full_name"}`);
         continue;
       }
-      const gender = ["men", "women", "mixed", "open"].includes(norm(r.gender)) ? norm(r.gender) : null;
-      const { data: p, error } = await supabase.from("players").insert({ college_id: col.id, full_name: r.full_name.trim(), gender }).select("id").single();
-      if (error) {
-        errors.push(`Row ${i + 2}: ${error.message}`);
+      let id = people.get(key(col.id, name));
+      if (!id) {
+        id = randomUUID();
+        people.set(key(col.id, name), id);
+        players.push({ id, college_id: col.id, full_name: name, gender: ["men", "women", "mixed", "open"].includes(norm(r.gender)) ? norm(r.gender) : null });
+      }
+      if (!r.sport || !r.category) continue;
+      const cat = catOf(r.sport, r.category);
+      const teamName = r.team_name?.trim() || col.short_name;
+      const team = cat && teamOf.get(`${cat.id}|${norm(teamName)}`);
+      if (!team) {
+        errors.push(`Row ${i + 2}: player saved, but ${cat ? `team "${teamName}" is not in ${r.category}` : `category "${r.sport} / ${r.category}" was not found`}`);
         continue;
       }
-      inserted++;
-      if (r.sport && r.category) {
-        const cat = catOf(r.sport, r.category);
-        if (!cat) {
-          errors.push(`Row ${i + 2}: player added but category "${r.sport} / ${r.category}" not found`);
-          continue;
-        }
-        const teamName = r.team_name?.trim() || col.short_name;
-        const { data: team } = await supabase.from("teams").select("id").eq("category_id", cat.id).eq("name", teamName).maybeSingle();
-        if (!team) {
-          errors.push(`Row ${i + 2}: player added but team "${teamName}" not in ${r.category}`);
-          continue;
-        }
-        await supabase.from("team_players").insert({ team_id: team.id, player_id: p.id, jersey_no: r.jersey_no ? Number(r.jersey_no) : null, is_captain: ["yes", "true", "1", "y"].includes(norm(r.captain)) });
-      }
+      const jersey = Number.parseInt(r.jersey_no ?? "", 10);
+      squad.set(`${team}|${id}`, { team_id: team, player_id: id, jersey_no: Number.isNaN(jersey) ? null : jersey, is_captain: ["yes", "true", "1", "y"].includes(norm(r.captain)) });
     }
+    const { error: e1 } = players.length ? await supabase.from("players").insert(players) : { error: null };
+    if (e1) return { inserted: 0, errors: [...errors, e1.message] };
+    inserted = players.length;
+    const members = [...squad.values()];
+    const { error: e2 } = members.length ? await supabase.from("team_players").upsert(members, { onConflict: "team_id,player_id", ignoreDuplicates: true }) : { error: null };
+    if (e2) errors.push(`Players saved, but not added to their teams: ${e2.message}`);
   }
 
   if (kind === "fixtures") {

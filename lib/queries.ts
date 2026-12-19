@@ -88,6 +88,10 @@ export interface MatchFilters {
 }
 
 export async function getMatches(f: MatchFilters, limit = 300): Promise<Match[]> {
+  // values come from the address bar: an unknown one means no matches, not an error page
+  if ([f.category, f.venue, f.college].some((id) => id && !isUuid(id))) return [];
+  if (f.day && Number.isNaN(Date.parse(`${f.day}T00:00:00+05:30`))) return [];
+  if (f.status && !["upcoming", "results", "scheduled", "live", "delayed", "completed", "cancelled", "walkover"].includes(f.status)) return [];
   let qy = db().from("matches").select(MATCH_LIST_SELECT);
   if (f.sport) qy = qy.eq("category.sport.slug", f.sport);
   if (f.category) qy = qy.eq("category_id", f.category);
@@ -220,20 +224,16 @@ export const getTopPerformers = cache(async (sportSlug: string, limit = 8) => {
   const typeBy: Record<string, string> = { goals: "goal", basketball: "points", kabaddi: "kabaddi_points" };
   const evType = typeBy[sport.scoring_template];
   if (!evType) return [];
-  const res = must(
-    await db().from("match_events").select("player_id, payload, match:matches!inner(category:categories!inner(sport_id))")
-      .eq("type", evType).eq("undone", false).not("player_id", "is", null).eq("match.category.sport_id", sport.id).limit(5000),
-    "top performers",
-  ) as unknown as { player_id: string; payload: { value?: number } }[];
-  const tally = new Map<string, number>();
-  for (const e of res) tally.set(e.player_id, (tally.get(e.player_id) ?? 0) + (evType === "goal" ? 1 : Number(e.payload?.value ?? 1)));
-  const top = [...tally.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit);
-  if (!top.length) return [];
-  const people = must(await db().from("players").select("id, full_name, college:colleges(short_name, color)").in("id", top.map(([id]) => id)), "players") as unknown as {
-    id: string; full_name: string; college: { short_name: string; color: string };
+  const { data, error } = await db().rpc("top_performers", { p_sport: sport.id, p_type: evType, p_limit: limit });
+  if (error) {
+    console.error("top performers:", error.message); // a side panel: don't take the page down with it
+    return [];
+  }
+  const rows = data as {
+    player_id: string; full_name: string; college_short_name: string; college_color: string; value: number;
   }[];
-  const label = evType === "goal" ? "goals" : evType === "points" ? "pts" : "pts";
-  return top.map(([id, value]) => ({ ...people.find((p) => p.id === id)!, value, label })).filter((p) => p.full_name);
+  const label = evType === "goal" ? "goals" : "pts";
+  return rows.map((r) => ({ id: r.player_id, full_name: r.full_name, college: { short_name: r.college_short_name, color: r.college_color }, value: Number(r.value), label }));
 });
 
 // ---------- content -------------------------------------------------------------
