@@ -28,6 +28,23 @@ end $$;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
 
+-- keep the profile email in step with the verified auth email
+create or replace function public.handle_user_email_change() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  update public.profiles set email = lower(new.email) where id = new.id;
+  return new;
+end $$;
+
+create trigger on_auth_user_email_changed after update of email on auth.users
+  for each row when (old.email is distinct from new.email)
+  execute function public.handle_user_email_change();
+
+-- users who signed up before this migration
+insert into public.profiles (id, email, display_name)
+select id, lower(email), coalesce(raw_user_meta_data->>'name', split_part(email, '@', 1)) from auth.users
+on conflict do nothing;
+
 -- ---------- role helpers (used by RLS) -------------------------------
 create or replace function public.is_super_admin() returns boolean
 language sql stable security definer set search_path = public as $$
@@ -37,6 +54,11 @@ $$;
 create or replace function public.is_staff() returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from user_roles where user_id = auth.uid());
+$$;
+
+create or replace function public.is_coordinator() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from user_roles where user_id = auth.uid() and role = 'sport_coordinator');
 $$;
 
 create or replace function public.can_manage_sport(p_sport uuid) returns boolean
@@ -62,6 +84,47 @@ create or replace function public.can_manage_team(p_team uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select public.can_manage_category((select category_id from teams where id = p_team));
 $$;
+
+-- ---------- column guards --------------------------------------------
+-- RLS decides which rows can be updated; these decide which columns.
+-- They run as the caller, so they apply to direct API writes only. Updates made
+-- by security-definer triggers (bracket progression) and foreign keys pass through.
+create or replace function public.guard_match_update() returns trigger
+language plpgsql set search_path = public as $$
+declare
+  -- what a scorer may change on an assigned match
+  scoring_cols text[] := array['status', 'status_note', 'started_at', 'ended_at', 'home_score', 'away_score',
+    'winner_team_id', 'is_draw', 'result_summary', 'score', 'clock', 'updated_at'];
+begin
+  if current_user not in ('anon', 'authenticated') then
+    return new;
+  end if;
+  if not public.can_manage_category(old.category_id) then
+    if (to_jsonb(new) - scoring_cols) is distinct from (to_jsonb(old) - scoring_cols) then
+      raise exception 'Scorers can only change the score, clock and status of a match' using errcode = '42501';
+    end if;
+  elsif new.category_id is distinct from old.category_id and not public.can_manage_category(new.category_id) then
+    raise exception 'You cannot move a match to a sport you do not manage' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+
+create trigger matches_guard before update on public.matches
+  for each row execute function public.guard_match_update();
+
+create or replace function public.guard_sport_update() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if current_user in ('anon', 'authenticated')
+     and new.championship_weight is distinct from old.championship_weight
+     and not public.is_super_admin() then
+    raise exception 'Only a super admin can change championship weights' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+
+create trigger sports_guard before update on public.sports
+  for each row execute function public.guard_sport_update();
 
 -- ---------- effective template config ---------------------------------
 create or replace function public.category_config(p_category uuid) returns jsonb
@@ -90,6 +153,9 @@ begin
       and stage in ('league', 'group', 'swiss')
       and home_team_id is not null and away_team_id is not null
       and status <> 'cancelled'
+      -- mid-cascade, a match can still point at a team that is being deleted
+      and exists (select 1 from teams where id = home_team_id)
+      and exists (select 1 from teams where id = away_team_id)
   ),
   entrants as (
     select home_team_id as team_id, coalesce(group_name, '') as g from lm
@@ -229,8 +295,10 @@ begin
     perform public.recompute_standings(new.category_id);
   end if;
 
-  -- knockout progression
-  if new.status in ('completed', 'walkover') and new.winner_team_id is not null then
+  -- knockout progression, only when the result itself changed (not when a deleted team is cleared)
+  if new.status in ('completed', 'walkover') and new.winner_team_id is not null
+     and (tg_op = 'INSERT' or new.status is distinct from old.status
+          or new.winner_team_id is distinct from old.winner_team_id) then
     if new.next_match_id is not null then
       if new.next_match_slot = 'away' then
         update matches set away_team_id = new.winner_team_id where id = new.next_match_id;
@@ -312,7 +380,7 @@ begin
     return false;
   end if;
   insert into poll_votes (poll_id, option_id, voter_key)
-  values (v_poll.id, p_option, encode(digest(v_key, 'sha256'), 'hex'))
+  values (v_poll.id, p_option, encode(sha256(convert_to(v_key, 'UTF8')), 'hex'))
   on conflict do nothing;
   if not found then
     return false;

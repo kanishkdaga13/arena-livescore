@@ -116,6 +116,14 @@ create policy "own profile update" on public.profiles
 create policy "own roles" on public.user_roles
   for select using (user_id = auth.uid() or public.is_super_admin());
 
+-- coordinators look people up by email to assign scorers, and may grant only the scorer role
+create policy "coordinator read profiles" on public.profiles
+  for select using (public.is_coordinator());
+create policy "coordinator read scorer roles" on public.user_roles
+  for select using (role = 'scorer' and public.is_coordinator());
+create policy "coordinator grant scorer role" on public.user_roles
+  for insert with check (role = 'scorer' and public.is_coordinator());
+
 create policy "admin read audit" on public.audit_log
   for select using (public.is_super_admin());
 create policy "coordinator read own sport audit" on public.audit_log
@@ -130,5 +138,14 @@ grant usage on schema public to anon, authenticated;
 grant select on all tables in schema public to anon, authenticated;
 grant insert, update, delete on all tables in schema public to authenticated;
 revoke all on public.poll_votes, public.push_subscriptions, public.follows from anon, authenticated;
+-- email is copied from auth.users and used to grant roles, so users cannot edit it
+revoke insert, update, delete on public.profiles from anon, authenticated;
+grant update (display_name) on public.profiles to authenticated;
+-- the server key (push subscriptions, follows)
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;
+-- internal: called by triggers only
+revoke execute on function public.recompute_standings(uuid), public.compute_placements(uuid) from public, anon, authenticated;
 grant execute on function public.cast_vote(uuid, text) to anon, authenticated;
 grant execute on function public.search_all(text) to anon, authenticated;

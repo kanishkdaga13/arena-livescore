@@ -213,9 +213,17 @@ create table public.match_events (
 );
 create index match_events_match_idx on public.match_events(match_id, id);
 
+-- Mirrors auth.users. Role tables reference this (not auth.users) so the API can join to emails.
+create table public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text unique,
+  display_name text,
+  created_at timestamptz not null default now()
+);
+
 create table public.match_scorers (
   match_id uuid not null references public.matches(id) on delete cascade,
-  user_id uuid not null references auth.users(id) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete cascade,
   primary key (match_id, user_id)
 );
 create index match_scorers_user_idx on public.match_scorers(user_id);
@@ -345,16 +353,9 @@ create table public.faqs (
 );
 
 -- ---------- users, roles, push ---------------------------------------
-create table public.profiles (
-  id uuid primary key references auth.users(id) on delete cascade,
-  email text unique,
-  display_name text,
-  created_at timestamptz not null default now()
-);
-
 create table public.user_roles (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users(id) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete cascade,
   role public.app_role not null,
   sport_id uuid references public.sports(id) on delete cascade,
   created_at timestamptz not null default now(),
