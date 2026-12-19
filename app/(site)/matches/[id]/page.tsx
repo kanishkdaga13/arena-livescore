@@ -11,6 +11,11 @@ import type { Match } from "@/lib/types";
 
 export const revalidate = 10;
 
+/** Render on first request, then cache and revalidate (ISR) */
+export async function generateStaticParams() {
+  return [];
+}
+
 const titleOf = (m: Match) =>
   m.home || m.away
     ? `${m.home?.name ?? "TBD"} vs ${m.away?.name ?? "TBD"}`

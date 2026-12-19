@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCollege, getLeaderboard, getMatches } from "@/lib/queries";
+import { getCollege, getLeaderboard, getMatches, isUuid } from "@/lib/queries";
 import { TeamBadge } from "@/components/team-badge";
 import { MatchCard } from "@/components/match-card";
 import { FollowButton } from "@/components/follow-button";
@@ -10,13 +10,21 @@ import { Empty, PageShell, Section } from "@/components/section";
 
 export const revalidate = 30;
 
+/** Render on first request, then cache and revalidate (ISR) */
+export async function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({ params }: PageProps<"/colleges/[id]">): Promise<Metadata> {
-  const { college } = await getCollege((await params).id);
+  const { id } = await params;
+  if (!isUuid(id)) return {};
+  const { college } = await getCollege(id);
   return college ? { title: college.name } : {};
 }
 
 export default async function CollegePage({ params }: PageProps<"/colleges/[id]">) {
   const { id } = await params;
+  if (!isUuid(id)) notFound();
   const [{ college, teams, medals }, board, matches] = await Promise.all([getCollege(id), getLeaderboard(), getMatches({ college: id })]);
   if (!college) notFound();
   const row = board.find((b) => b.college_id === id);

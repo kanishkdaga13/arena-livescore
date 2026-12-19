@@ -1,15 +1,19 @@
 "use client";
 import { Moon, Sun } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useBrowserValue } from "@/hooks/use-now";
 import { Button } from "./ui/button";
+
+const subscribe = (cb: () => void) => {
+  const mo = new MutationObserver(cb);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  return () => mo.disconnect();
+};
 
 /** Dark is the default. Persists to localStorage; an inline script in <head> applies it before paint. */
 export function ThemeToggle() {
-  const [light, setLight] = useState(false);
-  useEffect(() => setLight(document.documentElement.classList.contains("light")), []);
+  const light = useBrowserValue(() => document.documentElement.classList.contains("light"), subscribe, false);
   const toggle = () => {
     const next = !light;
-    setLight(next);
     document.documentElement.classList.toggle("light", next);
     document.documentElement.classList.toggle("dark", !next);
     try {

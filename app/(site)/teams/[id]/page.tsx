@@ -11,6 +11,11 @@ import { STAGE_LABEL, fmtDateTime } from "@/lib/format";
 
 export const revalidate = 30;
 
+/** Render on first request, then cache and revalidate (ISR) */
+export async function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({ params }: PageProps<"/teams/[id]">): Promise<Metadata> {
   const t = await getTeam((await params).id);
   return t ? { title: `${t.team.name} · ${t.team.category.sport.name} ${t.team.category.name}` } : {};

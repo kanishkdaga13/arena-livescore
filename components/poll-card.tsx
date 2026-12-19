@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { useBrowserValue } from "@/hooks/use-now";
 import { Check, Vote } from "lucide-react";
 import { browserClient } from "@/lib/supabase/client";
 import { isConfigured } from "@/lib/supabase/env";
@@ -18,12 +19,20 @@ const deviceKey = () => {
 
 export function PollCard({ poll }: { poll: Poll }) {
   const [options, setOptions] = useState<PollOption[]>(poll.options);
-  const [voted, setVoted] = useState<string | null>(null);
+  const stored = useBrowserValue<string | null>(
+    () => localStorage.getItem(`arena-poll-${poll.id}`),
+    (cb) => {
+      window.addEventListener("storage", cb);
+      return () => window.removeEventListener("storage", cb);
+    },
+    null,
+  );
+  const [justVoted, setVoted] = useState<string | null>(null);
+  const voted = justVoted ?? stored;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setVoted(localStorage.getItem(`arena-poll-${poll.id}`));
     if (!isConfigured) return;
     const supabase = browserClient();
     const ch = supabase

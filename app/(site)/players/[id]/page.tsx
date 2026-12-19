@@ -8,6 +8,11 @@ import { PageShell, Section } from "@/components/section";
 
 export const revalidate = 60;
 
+/** Render on first request, then cache and revalidate (ISR) */
+export async function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({ params }: PageProps<"/players/[id]">): Promise<Metadata> {
   const p = await getPlayer((await params).id);
   return p ? { title: p.player.full_name } : {};

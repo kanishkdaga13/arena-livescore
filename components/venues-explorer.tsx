@@ -1,6 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useBrowserValue } from "@/hooks/use-now";
 import { Navigation } from "lucide-react";
 import type { Venue } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -10,11 +11,16 @@ import { Skeleton } from "./ui/skeleton";
 const VenueMap = dynamic(() => import("./venue-map"), { ssr: false, loading: () => <Skeleton className="h-[55dvh] min-h-80 w-full rounded-xl" /> });
 
 export function VenuesExplorer({ venues, liveByVenue }: { venues: Venue[]; liveByVenue: Record<string, number> }) {
-  const [selected, setSelected] = useState<string | undefined>();
-  useEffect(() => {
-    const h = window.location.hash.slice(1);
-    if (h) setSelected(h);
-  }, []);
+  const [picked, setSelected] = useState<string | undefined>();
+  const hash = useBrowserValue(
+    () => window.location.hash.slice(1),
+    (cb) => {
+      window.addEventListener("hashchange", cb);
+      return () => window.removeEventListener("hashchange", cb);
+    },
+    "",
+  );
+  const selected = picked ?? (hash || undefined);
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
       <VenueMap venues={venues} selected={selected} />

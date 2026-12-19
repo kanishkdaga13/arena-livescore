@@ -36,12 +36,16 @@ export function LiveMatch({
 }) {
   const m = useLiveMatch(initial);
   const [events, setEvents] = useState(initialEvents);
+  const [seen, setSeen] = useState(initialEvents);
+  if (seen !== initialEvents) {
+    // server re-rendered (router.refresh): adopt the fresh list
+    setSeen(initialEvents);
+    setEvents(initialEvents);
+  }
   const router = useRouter();
   const refreshAt = useRef(0);
   const template = templateOf(m);
   const individual = isIndividual(template);
-
-  useEffect(() => setEvents(initialEvents), [initialEvents]);
 
   useEffect(() => {
     if (!isConfigured) return;

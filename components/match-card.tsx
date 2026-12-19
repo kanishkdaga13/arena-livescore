@@ -8,12 +8,14 @@ import { SportChip } from "./sport-icon";
 import { TeamBadge } from "./team-badge";
 import { MatchClock } from "./match-clock";
 import { Countdown } from "./countdown";
+import { useNow } from "@/hooks/use-now";
 import { Badge } from "./ui/badge";
 import { fmtDateTime, fmtTime, STAGE_LABEL } from "@/lib/format";
 import { templateOf, type Match } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export function MatchStatusPill({ match, countdown }: { match: Match; countdown?: boolean }) {
+  const now = useNow();
   switch (match.status) {
     case "live":
       return <LiveBadge />;
@@ -26,7 +28,7 @@ export function MatchStatusPill({ match, countdown }: { match: Match; countdown?
     case "cancelled":
       return <Badge variant="muted" className="line-through">Cancelled</Badge>;
     default: {
-      const soon = Date.parse(match.scheduled_at) - Date.now() < 3 * 3600_000;
+      const soon = now != null && Date.parse(match.scheduled_at) - now < 3 * 3600_000;
       return countdown && soon ? (
         <Badge variant="secondary" className="font-mono">
           <Countdown to={match.scheduled_at} />

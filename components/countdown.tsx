@@ -1,13 +1,8 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useNow } from "@/hooks/use-now";
 
 export function Countdown({ to, className }: { to: string; className?: string }) {
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => {
-    setNow(Date.now());
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
+  const now = useNow();
   if (now == null) return <span className={className}>&nbsp;</span>;
   const s = Math.max(0, Math.floor((Date.parse(to) - now) / 1000));
   if (s === 0) return <span className={className}>Starting</span>;

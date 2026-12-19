@@ -8,6 +8,11 @@ import { fmtDateTime } from "@/lib/format";
 
 export const revalidate = 60;
 
+/** Render on first request, then cache and revalidate (ISR) */
+export async function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({ params }: PageProps<"/news/[id]">): Promise<Metadata> {
   const p = await getPost((await params).id);
   return p ? { title: p.title, openGraph: p.cover_url ? { images: [p.cover_url] } : undefined } : {};

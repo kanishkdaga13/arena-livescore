@@ -6,7 +6,7 @@ import { Button } from "./ui/button";
 
 type Opt = { value: string; label: string };
 
-export function FixtureFilters({ sports, categories, days, venues, colleges }: { sports: Opt[]; categories: (Opt & { sport: string })[]; days: Opt[]; venues: Opt[]; colleges: Opt[] }) {
+export function FixtureFilters({ sports, categories, days, venues, colleges, defaultDay }: { sports: Opt[]; categories: (Opt & { sport: string })[]; days: Opt[]; venues: Opt[]; colleges: Opt[]; defaultDay?: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -19,7 +19,7 @@ export function FixtureFilters({ sports, categories, days, venues, colleges }: {
     if (key === "sport") next.delete("category");
     start(() => router.replace(`${pathname}?${next.toString()}`, { scroll: false }));
   };
-  const v = (k: string) => params.get(k) ?? "";
+  const v = (k: string) => params.get(k) ?? (k === "day" ? defaultDay ?? "" : "");
   const sport = v("sport");
   const field = (key: string, label: string, options: Opt[], all: string) => (
     <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">

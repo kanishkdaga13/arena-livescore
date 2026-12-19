@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useNow } from "@/hooks/use-now";
 import type { MatchClock as Clock } from "@/lib/types";
 import type { ScoringTemplate } from "@/lib/scoring/types";
 import { periodName } from "@/lib/scoring";
@@ -14,14 +14,9 @@ export const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padSt
 
 /** Running match clock computed client-side from {base_seconds, started_at}; costs no network. */
 export function MatchClock({ clock, template, className }: { clock: Clock; template: ScoringTemplate; className?: string }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!clock.running) return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, [clock.running]);
+  const now = useNow();
   if (!clock.period && !clock.base_seconds) return null;
-  const s = clockSeconds(clock, now);
+  const s = now == null ? clock.base_seconds ?? 0 : clockSeconds(clock, now);
   const showClock = template === "goals" || template === "basketball" || template === "kabaddi";
   return (
     <span className={className} aria-live="off">

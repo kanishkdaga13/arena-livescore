@@ -55,6 +55,9 @@ begin
 end $$;
 
 -- ---------- sport-scoped tables --------------------------------------
+create policy "coordinator update own sport" on public.sports
+  for update using (public.can_manage_sport(id)) with check (public.can_manage_sport(id));
+
 create policy "coordinator manage categories" on public.categories
   for all using (public.can_manage_sport(sport_id)) with check (public.can_manage_sport(sport_id));
 

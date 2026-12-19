@@ -13,7 +13,23 @@ export const MATCH_SELECT = `*,
   home:teams!matches_home_team_id_fkey(*, college:colleges(*)),
   away:teams!matches_away_team_id_fkey(*, college:colleges(*))`;
 
+/** Slimmer select for lists and cards: only what a card renders. */
+export const MATCH_LIST_SELECT = `id, category_id, stage, group_name, round_no, bracket_position, title, home_team_id, away_team_id, venue_id,
+  scheduled_at, status, status_note, started_at, ended_at, home_score, away_score, winner_team_id, is_draw, result_summary,
+  score, clock, next_match_id, next_match_slot, updated_at,
+  category:categories!inner(id, name, scoring_template, config, sport:sports!inner(id, slug, name, icon, color, scoring_template, config)),
+  venue:venues(id, name, short_name),
+  home:teams!matches_home_team_id_fkey(id, name, college:colleges(id, name, short_name, color, logo_url)),
+  away:teams!matches_away_team_id_fkey(id, name, college:colleges(id, name, short_name, color, logo_url))`;
+
 const db = () => publicClient();
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Guards id lookups so a mistyped URL is a 404, not a database error. */
+export const isUuid = (id: string) => UUID_RE.test(id);
+
+/** List views only need display strings; drop the engine state (cricket scorecards etc.) to keep pages small. */
+const lite = (rows: unknown): Match[] => (rows as Match[]).map((m) => (m.score?.state ? { ...m, score: { display: m.score.display } } : m));
 
 function must<T>(res: { data: T | null; error: { message: string } | null }, what: string): T {
   if (res.error) {
@@ -45,22 +61,22 @@ export const getVenues = cache(async (): Promise<Venue[]> => must(await db().fro
 
 // ---------- matches -----------------------------------------------------------
 export const getLiveMatches = cache(async (): Promise<Match[]> =>
-  must(await db().from("matches").select(MATCH_SELECT).in("status", ["live", "delayed"]).order("scheduled_at"), "live matches"));
+  lite(must(await db().from("matches").select(MATCH_LIST_SELECT).in("status", ["live", "delayed"]).order("scheduled_at"), "live matches")));
 
 export const getUpcoming = cache(async (limit = 8): Promise<Match[]> =>
-  must(
-    await db().from("matches").select(MATCH_SELECT).eq("status", "scheduled")
+  lite(must(
+    await db().from("matches").select(MATCH_LIST_SELECT).eq("status", "scheduled")
       .gte("scheduled_at", new Date(Date.now() - 15 * 60_000).toISOString())
       .order("scheduled_at").limit(limit),
     "upcoming matches",
-  ));
+  )));
 
 export const getRecentResults = cache(async (limit = 8): Promise<Match[]> =>
-  must(
-    await db().from("matches").select(MATCH_SELECT).in("status", ["completed", "walkover"])
+  lite(must(
+    await db().from("matches").select(MATCH_LIST_SELECT).in("status", ["completed", "walkover"])
       .order("ended_at", { ascending: false, nullsFirst: false }).limit(limit),
     "results",
-  ));
+  )));
 
 export interface MatchFilters {
   sport?: string;
@@ -72,7 +88,7 @@ export interface MatchFilters {
 }
 
 export async function getMatches(f: MatchFilters, limit = 300): Promise<Match[]> {
-  let qy = db().from("matches").select(MATCH_SELECT);
+  let qy = db().from("matches").select(MATCH_LIST_SELECT);
   if (f.sport) qy = qy.eq("category.sport.slug", f.sport);
   if (f.category) qy = qy.eq("category_id", f.category);
   if (f.venue) qy = qy.eq("venue_id", f.venue);
@@ -93,11 +109,11 @@ export async function getMatches(f: MatchFilters, limit = 300): Promise<Match[]>
     const mids = parts.map((p) => p.match_id);
     qy = qy.or(`home_team_id.in.(${list}),away_team_id.in.(${list})${mids.length ? `,id.in.(${mids.join(",")})` : ""}`);
   }
-  return must(await qy.order("scheduled_at").limit(limit), "fixtures");
+  return lite(must(await qy.order("scheduled_at").limit(limit), "fixtures"));
 }
 
 export const getMatch = cache(async (id: string): Promise<Match | null> =>
-  must(await db().from("matches").select(MATCH_SELECT).eq("id", id).maybeSingle(), "match"));
+  !isUuid(id) ? null : must(await db().from("matches").select(MATCH_SELECT).eq("id", id).maybeSingle(), "match"));
 
 export const getMatchEvents = cache(async (id: string): Promise<MatchEvent[]> =>
   must(await db().from("match_events").select("*").eq("match_id", id).eq("undone", false).order("id", { ascending: false }).limit(400), "events"));
@@ -133,7 +149,7 @@ export const getStandings = cache(async (categoryId: string): Promise<Standing[]
   ));
 
 export const getCategoryMatches = cache(async (categoryId: string): Promise<Match[]> =>
-  must(await db().from("matches").select(MATCH_SELECT).eq("category_id", categoryId).order("scheduled_at"), "category matches"));
+  lite(must(await db().from("matches").select(MATCH_LIST_SELECT).eq("category_id", categoryId).order("scheduled_at"), "category matches")));
 
 export const getPlacements = cache(async (categoryIds: string[]) => {
   if (!categoryIds.length) return [];
@@ -153,7 +169,7 @@ export const getChampionshipPoints = cache(async () =>
 export const getCollege = cache(async (id: string) => {
   const [college, teams, medals] = await Promise.all([
     db().from("colleges").select("*").eq("id", id).maybeSingle(),
-    db().from("teams").select("*, category:categories(*, sport:sports(*))").eq("college_id", id),
+    db().from("teams").select("*, category:categories!teams_category_id_fkey(*, sport:sports(*))").eq("college_id", id),
     db().from("category_placements").select("position, category:categories(name, sport:sports(name, icon, color, slug)), team:teams(id, name)").eq("college_id", id).order("position"),
   ]);
   return {
@@ -164,28 +180,30 @@ export const getCollege = cache(async (id: string) => {
 });
 
 export const getTeam = cache(async (id: string) => {
-  const team = must(await db().from("teams").select("*, college:colleges(*), category:categories(*, sport:sports(*))").eq("id", id).maybeSingle(), "team") as
+  if (!isUuid(id)) return null;
+  const team = must(await db().from("teams").select("*, college:colleges(*), category:categories!teams_category_id_fkey(*, sport:sports(*))").eq("id", id).maybeSingle(), "team") as
     | (Team & { college: College; category: Category & { sport: Sport } })
     | null;
   if (!team) return null;
   const [squad, matches, heats] = await Promise.all([
     getSquads([id]),
-    db().from("matches").select(MATCH_SELECT).or(`home_team_id.eq.${id},away_team_id.eq.${id}`).order("scheduled_at"),
+    db().from("matches").select(MATCH_LIST_SELECT).or(`home_team_id.eq.${id},away_team_id.eq.${id}`).order("scheduled_at"),
     db().from("match_participants").select("*, match:matches(id, title, stage, status, scheduled_at)").eq("team_id", id),
   ]);
   return {
     team,
     squad,
-    matches: must(matches, "team matches") as Match[],
+    matches: lite(must(matches, "team matches")),
     heats: must(heats, "team heats") as (Participant & { match: Pick<Match, "id" | "title" | "stage" | "status" | "scheduled_at"> })[],
   };
 });
 
 export const getPlayer = cache(async (id: string) => {
+  if (!isUuid(id)) return null;
   const player = must(await db().from("players").select("*, college:colleges(*)").eq("id", id).maybeSingle(), "player") as (Player & { college: College }) | null;
   if (!player) return null;
   const [teams, events] = await Promise.all([
-    db().from("team_players").select("is_captain, jersey_no, team:teams(*, category:categories(*, sport:sports(*)))").eq("player_id", id),
+    db().from("team_players").select("is_captain, jersey_no, team:teams(*, category:categories!teams_category_id_fkey(*, sport:sports(*)))").eq("player_id", id),
     db().from("match_events").select("type, payload, match_id").eq("player_id", id).eq("undone", false).limit(1000),
   ]);
   return {
@@ -228,7 +246,7 @@ export const getPosts = cache(async (kind?: "news" | "announcement"): Promise<Po
   return must(await qy.order("is_pinned", { ascending: false }).order("published_at", { ascending: false }).limit(50), "posts");
 });
 
-export const getPost = cache(async (id: string): Promise<Post | null> => must(await db().from("posts").select("*").eq("id", id).maybeSingle(), "post"));
+export const getPost = cache(async (id: string): Promise<Post | null> => !isUuid(id) ? null : must(await db().from("posts").select("*").eq("id", id).maybeSingle(), "post"));
 
 export async function getMedia(f: { sport?: string; day?: number; match?: string } = {}): Promise<(Media & { sport: Pick<Sport, "name" | "slug" | "icon" | "color"> | null })[]> {
   let qy = db().from("media").select("*, sport:sports(name, slug, icon, color)");

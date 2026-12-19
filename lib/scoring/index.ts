@@ -11,6 +11,7 @@ import type { DescribeContext, Display, Engine, ScoreEvent, ScoringTemplate, Tem
 
 export * from "./types";
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- each engine has its own state type
 export const ENGINES: Partial<Record<ScoringTemplate, Engine<any>>> = {
   cricket,
   goals,

@@ -1,36 +1,135 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Arena Live
 
-## Getting Started
+Live scores, fixtures, standings and the championship race for **Arena**, the inter-college sports fest of BITS Pilani, Hyderabad Campus.
 
-First, run the development server:
+It is a mobile-first PWA built with Next.js (App Router), TypeScript, Tailwind and shadcn-style components, on top of Supabase (Postgres, Auth, Realtime, Storage). It is designed to be deployed on Vercel.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+> **About the data.** The seed is demo data built around past Arena editions. Sports, venues and the colleges that usually attend come from public sources. Every team, player, score and sponsor is made up. See [docs/research.md](docs/research.md) for what is verified and what is not.
+
+## What's inside
+
+**Public site**
+- **Home.** Live matches first, with a pulsing LIVE badge. Then starting-soon countdowns, latest results, an announcements ticker and the championship top 5.
+- **Match centre.** Per-sport scoreboards and stats, plus a live event feed that updates in realtime. Includes share and follow.
+  - Cricket: ball by ball, overs, wickets, target and fall of wickets.
+  - Football, hockey and other goal sports: goals and cards.
+  - Basketball: quarters and fouls.
+  - Kabaddi: raids and all-outs.
+  - Set sports (volleyball, badminton, TT): rally points with set caps.
+  - Tennis: games and tiebreaks.
+  - Chess: boards. Snooker, pool and carrom: frames and racks.
+  - Team ties: rubbers.
+  - Swimming and athletics: heats with times and ranks.
+  - Powerlifting: best lifts and totals.
+  - Generic points sports such as kho-kho and frisbee.
+- **Fixtures.** Filter by day, sport, venue, college and status.
+- **Sport pages.** Category tabs, podium, group standings, a knockout bracket, heats, top performers and rules.
+- **Championship leaderboard.** Medal table plus configurable points per placement and per-sport weights.
+- **College, team and player pages.**
+- **Follow.** Follow teams, colleges and matches and get web push alerts for start, key events and results.
+- **Venue map** (Leaflet + OpenStreetMap), **gallery** with photos and YouTube, **news**, **rules**, and **info** (registration, contacts, sponsors, FAQ).
+- **Polls and MVP voting.** One vote per device, enforced in the database.
+- **Search** across teams, players, colleges, sports and news.
+- **Big-screen mode** at `/bigscreen` for projectors: it auto-rotates live scores, results and the leaderboard.
+- **Offline and weak wifi.** Pages fall back to the last cached copy and static assets are cache-first. Lists send only what cards need. Dark theme with a light-mode toggle, and reduced-motion support.
+
+**Admin** (`/admin`)
+- **Roles.** **Super admin** (everything), **Sport coordinator** (their sport's fixtures, teams and scorers) and **Scorer** (only the matches assigned to them). These rules are enforced by row-level security in the database, not just the UI.
+- **Phone scorer.** Big tap targets per sport, a cricket ball pad, a player picker, a match clock, undo, and an end-of-match dialog. Results sheets are used for heats and individual events.
+- **Fixtures.** Create, edit and delete fixtures, set status (scheduled, live, delayed, completed, postponed, cancelled, walkover), and assign scorers.
+- **Score corrections.** A correction requires a reason. Every change to matches, events, participants, roles and championship points is written to an **audit log**.
+- **CSV import** for teams, players and fixtures.
+- **Content and settings.** Announcements and news (pin, ticker), media uploads (resized in the browser before upload), polls and moderation, sponsors, FAQs, championship points config, adding sports and categories with a scoring template, and user roles.
+
+**Derived data.** Standings, placements, bracket advancement and the leaderboard are computed by Postgres triggers and views from match results. Nothing is hand-maintained.
+
+## Project layout
+
+```
+app/(site)/         public pages
+app/admin/          admin pages and server actions (_actions/)
+app/bigscreen/      projector mode
+app/api/push/       push subscribe / follow endpoints
+components/         UI (components/ui = shadcn-style primitives)
+lib/scoring/        one scoring engine per template (event-sourced; undo = replay without the last event)
+lib/queries.ts      all public data reads
+supabase/migrations schema, functions/triggers, RLS, realtime + storage
+supabase/seed.sql   generated demo data
+scripts/            seed generator and seed source data
+public/sw.js        service worker (offline cache + push)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Setup
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 1. Supabase
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Create a project at [supabase.com](https://supabase.com).
+2. Apply the migrations in order. Pick one option:
+   - With the CLI:
+     ```bash
+     npx supabase link --project-ref <your-project-ref>
+     npx supabase db push
+     ```
+   - Or paste each file from `supabase/migrations/` into the SQL editor, oldest first.
+3. Optionally load the demo data by running `supabase/seed.sql` in the SQL editor, or with `psql "$DATABASE_URL" -f supabase/seed.sql`. Match times are relative to when you load it, so some matches are live straight away. To rebuild the file after editing `scripts/seed-data.ts`, run `npm run seed:generate`.
+4. Under **Authentication → URL configuration**, set the Site URL to your domain. Add `https://<your-domain>/auth/callback` (and `http://localhost:3000/auth/callback` for local dev) to the redirect URLs.
+5. Realtime and the `media` storage bucket are set up by the migrations.
 
-## Learn More
+### 2. Environment
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+cp .env.example .env.local
+npm run vapid:generate   # paste the keys into NEXT_PUBLIC_VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Variable | Where it comes from |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase → Project settings → API |
+| `SUPABASE_SERVICE_ROLE_KEY` | Same page. Server only, used to send push and store subscriptions. Never expose it. |
+| `NEXT_PUBLIC_SITE_URL` | Your deployed URL, used for share links and metadata |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | `npm run vapid:generate` |
+| `VAPID_SUBJECT` | `mailto:` address of the organisers |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### 3. Run locally
 
-## Deploy on Vercel
+```bash
+npm install
+npm run dev
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### 4. First super admin
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Sign in once at `/login` (magic link or password) so your user exists.
+2. In the Supabase SQL editor, run:
+
+```sql
+insert into public.user_roles (user_id, role)
+select id, 'super_admin' from auth.users where email = 'you@example.com';
+```
+
+After that, grant other roles from **Admin → Users**. A user has to sign in once before they can be given a role.
+
+### 5. Deploy to Vercel
+
+1. Import the repo in Vercel.
+2. Add the same environment variables.
+3. Deploy.
+
+Public pages are cached and revalidated every 10 to 60 seconds, and live scores reach open pages over Supabase Realtime, so traffic spikes hit the CDN rather than the database.
+
+## Running the fest
+
+- **Before.** Fill in **Admin → Settings**: fest dates, the registration link, and championship points per placement. Then import teams, players and fixtures in that order from **Admin → Import**. CSV templates are on the page.
+- **Scoring.** Assign each scorer to their matches on the match's admin page. On match day they open **Admin → Score** on a phone. Every tap is an event, so **Undo** is always safe.
+- **Corrections.** After a match ends, a coordinator can correct the result from the match's admin page with a reason. The change is logged and standings recompute automatically.
+- **Push on iPhone.** Notifications only work after the site is added to the Home Screen (Share → Add to Home Screen). Android and desktop work in the browser.
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` / `build` / `start` | Next.js |
+| `npm run lint` / `typecheck` | ESLint / TypeScript |
+| `npm test` | Scoring engine tests (Vitest) |
+| `npm run seed:generate` | Regenerates `supabase/seed.sql` |
+| `npm run vapid:generate` | Creates push keys |

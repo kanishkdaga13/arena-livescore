@@ -47,7 +47,11 @@ export function useLiveMatch(match: Match): Match {
   const patch = patches[match.id];
   return useMemo(() => {
     if (!patch) return match;
-    const { category: _c, venue: _v, home: _h, away: _a, ...fields } = patch;
+    const fields: Partial<Match> = { ...patch };
+    delete fields.category;
+    delete fields.venue;
+    delete fields.home;
+    delete fields.away;
     return { ...match, ...fields };
   }, [match, patch]);
 }

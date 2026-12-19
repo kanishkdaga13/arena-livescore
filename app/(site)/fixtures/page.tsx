@@ -13,10 +13,15 @@ export default async function FixturesPage({ searchParams }: PageProps<"/fixture
   const sp = await searchParams;
   const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
   const [sports, venues, colleges, settings] = await Promise.all([getSports(), getVenues(), getColleges(), getSettings()]);
+  const days = festDays(settings);
+  // Without filters, show one fest day (today if the fest is on) to keep the page light on weak wifi.
+  const narrowed = Boolean(one("sport") || one("category") || one("venue") || one("college") || one("status"));
+  const today = istDate(new Date());
+  const day = one("day") ?? (narrowed ? undefined : days.find((d) => d.date === today)?.date ?? days[0]?.date);
   const matches = await getMatches({
     sport: one("sport"),
     category: one("category"),
-    day: one("day"),
+    day,
     venue: one("venue"),
     college: one("college"),
     status: one("status"),
@@ -28,7 +33,6 @@ export default async function FixturesPage({ searchParams }: PageProps<"/fixture
     const k = istDate(m.scheduled_at);
     byDay.set(k, [...(byDay.get(k) ?? []), m]);
   }
-  const days = festDays(settings);
 
   return (
     <PageShell>
@@ -38,6 +42,7 @@ export default async function FixturesPage({ searchParams }: PageProps<"/fixture
           sports={sports.map((s) => ({ value: s.slug, label: s.name }))}
           categories={sports.flatMap((s) => s.categories.map((c) => ({ value: c.id, label: `${s.name} · ${c.name}`, sport: s.slug })))}
           days={days.map((d) => ({ value: d.date, label: `Day ${d.n} · ${fmtDay(`${d.date}T12:00:00+05:30`)}` }))}
+          defaultDay={narrowed ? undefined : day}
           venues={venues.map((v) => ({ value: v.id, label: v.name }))}
           colleges={colleges.map((c) => ({ value: c.id, label: c.short_name }))}
         />

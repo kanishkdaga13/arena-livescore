@@ -14,7 +14,7 @@ import { Empty, PageShell, Section } from "@/components/section";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export const revalidate = 20;
+// Category tabs come from ?cat=, so this page renders per request (data queries are small).
 
 export async function generateMetadata({ params }: PageProps<"/sports/[slug]">): Promise<Metadata> {
   const s = await getSport((await params).slug);
