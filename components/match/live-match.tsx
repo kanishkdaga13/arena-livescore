@@ -3,12 +3,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { browserClient } from "@/lib/supabase/client";
-import { isConfigured } from "@/lib/supabase/env";
 import { configOf, templateOf, type Match, type MatchEvent, type Participant } from "@/lib/types";
 import { isIndividual } from "@/lib/scoring";
 import { fmtDateTime, STAGE_LABEL } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useLiveMatch } from "../realtime-matches";
+import { useLiveMatch, useWatching } from "../realtime-matches";
 import { ScoreNumber } from "../score-number";
 import { TeamBadge } from "../team-badge";
 import { MatchStatusPill } from "../match-card";
@@ -53,8 +52,9 @@ export function LiveMatch({
   const template = templateOf(m);
   const individual = isIndividual(template);
 
+  const watching = useWatching(m);
   useEffect(() => {
-    if (!isConfigured) return;
+    if (!watching) return;
     const supabase = browserClient();
     const ch = supabase
       .channel(`match-${m.id}`)
@@ -76,7 +76,7 @@ export function LiveMatch({
     return () => {
       supabase.removeChannel(ch);
     };
-  }, [m.id, router]);
+  }, [m.id, router, watching]);
 
   const playerNames = useMemo(() => new Map(squads.map((s) => [s.player.id, s.player.full_name])), [squads]);
   const names = {

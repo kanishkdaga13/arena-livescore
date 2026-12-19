@@ -1,21 +1,33 @@
 "use client";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { useTimeCheck } from "@/hooks/use-now";
 import { browserClient } from "@/lib/supabase/client";
 import { isConfigured } from "@/lib/supabase/env";
 import type { Match } from "@/lib/types";
 
 type Patch = Partial<Match>;
 interface Live {
+  /** the tab is on screen */
+  onScreen: boolean;
   patches: Record<string, Patch>;
   /** A match on screen is live or about to be: stay connected until the returned function is called. */
   follow: () => () => void;
 }
-const Ctx = createContext<Live>({ patches: {}, follow: () => () => {} });
+const Ctx = createContext<Live>({ onScreen: true, patches: {}, follow: () => () => {} });
 
 const HIDDEN_GRACE_MS = 30_000;
 const POLL_MS = 20_000;
 const SOON_MS = 20 * 60_000;
+const OVERDUE_MS = 3 * 3600_000;
+
+/** Can this match change any moment? Live, held up, about to start, or late starting. */
+export function isActive(status: Match["status"], startsAt: string, now = Date.now()) {
+  if (status === "live" || status === "delayed") return true;
+  const wait = Date.parse(startsAt) - now;
+  return status === "scheduled" && wait < SOON_MS && wait > -OVERDUE_MS;
+}
+
 
 /** True while the tab is on screen, and for a little while after, so a quick app switch doesn't reconnect. */
 function useOnScreen() {
@@ -98,13 +110,14 @@ export function RealtimeMatches({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<Live>(
     () => ({
+      onScreen,
       patches,
       follow: () => {
         setFollowers((n) => n + 1);
         return () => setFollowers((n) => n - 1);
       },
     }),
-    [patches],
+    [patches, onScreen],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -117,12 +130,12 @@ export function useLiveMatch(match: Match): Match {
   const patch = latest && (!latest.updated_at || Date.parse(latest.updated_at) >= Date.parse(match.updated_at)) ? latest : undefined;
   const status = patch?.status ?? match.status;
   const startsAt = patch?.scheduled_at ?? match.scheduled_at;
+  const active = useTimeCheck(() => isActive(status, startsAt));
   const followRef = useRef(follow);
 
   useEffect(() => {
-    const soon = status === "scheduled" && Math.abs(Date.parse(startsAt) - Date.now()) < SOON_MS;
-    if (status === "live" || status === "delayed" || soon) return followRef.current();
-  }, [status, startsAt]);
+    if (active) return followRef.current();
+  }, [active]);
 
   return useMemo(() => {
     if (!patch) return match;
@@ -133,4 +146,11 @@ export function useLiveMatch(match: Match): Match {
     delete fields.away;
     return { ...match, ...fields };
   }, [match, patch]);
+}
+
+/** Whether a page showing this match should hold its own live connection right now. */
+export function useWatching(match: Match): boolean {
+  const { onScreen } = useContext(Ctx);
+  const active = useTimeCheck(() => isActive(match.status, match.scheduled_at));
+  return isConfigured && onScreen && active;
 }

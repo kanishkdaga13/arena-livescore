@@ -31,3 +31,8 @@ export function useNow(): number | null {
 export function useBrowserValue<T>(read: () => T, subscribeTo: (cb: () => void) => () => void, server: T): T {
   return useSyncExternalStore(subscribeTo, read, () => server);
 }
+
+/** A yes/no that depends on the time. Checked every second, but re-renders only when the answer changes. */
+export function useTimeCheck(check: () => boolean): boolean {
+  return useSyncExternalStore(subscribe, check, () => false);
+}
