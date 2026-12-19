@@ -54,9 +54,11 @@ export default async function MatchPage({ params }: PageProps<"/matches/[id]">) 
       actions={<ShareButton title={titleOf(m)} text={shareText} path={`/matches/${m.id}`} />}
     >
       {polls.length ? (
-        <div className="my-6 grid gap-3 sm:grid-cols-2">
-          {polls.map((p) => <PollCard key={p.id} poll={p} />)}
-        </div>
+        <Section title="Polls" className="mt-6">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {polls.map((p) => <PollCard key={p.id} poll={p} />)}
+          </div>
+        </Section>
       ) : null}
       {media.length ? (
         <Section title="Photos & highlights">

@@ -41,14 +41,15 @@ export function BigScreen({ live, upcoming, results, board, ticker }: { live: Ma
   return (
     <div className="dark flex h-dvh cursor-none select-none flex-col overflow-hidden bg-background text-foreground">
       <header className="flex items-center justify-between px-[3vw] py-[2vh]">
+        <h1 className="sr-only">Arena live scores, big-screen view</h1>
         <ArenaLogo className="text-[4vh]" />
-        <div className="flex items-center gap-[2vw] font-display text-[4vh] font-bold">
+        <div className="flex items-center gap-[2vw] font-display text-[4vh]">
           {live.length ? <LiveBadge className="text-[2.2vh]" label={`${live.length} live`} /> : null}
           <span className="tabular-nums">{clock}</span>
         </div>
       </header>
       <main className="flex flex-1 items-center justify-center px-[3vw]" aria-live="polite">
-        {!slide ? <p className="font-display text-[8vh] font-black">Arena</p> : null}
+        {!slide ? <p className="font-score text-[12vh]">Arena</p> : null}
         {slide?.kind === "live" ? <LiveSlide key={slide.match.id} match={slide.match} /> : null}
         {slide?.kind === "upcoming" ? <ListSlide title="Starting soon" matches={upcoming} upcoming /> : null}
         {slide?.kind === "results" ? <ListSlide title="Latest results" matches={results} /> : null}
@@ -56,7 +57,7 @@ export function BigScreen({ live, upcoming, results, board, ticker }: { live: Ma
       </main>
       <div className="flex justify-center gap-2 py-[1.5vh]" aria-hidden>
         {slides.map((_, k) => (
-          <span key={k} className={cn("h-1.5 w-8 rounded-full bg-muted transition-colors", k === i % slides.length && "bg-primary")} />
+          <span key={k} className={cn("h-1.5 w-8 rounded-full bg-muted", k === i % slides.length && "bg-foreground")} />
         ))}
       </div>
       <div className="text-[2.4vh]">
@@ -66,56 +67,67 @@ export function BigScreen({ live, upcoming, results, board, ticker }: { live: Ma
   );
 }
 
+const numeric = (v: unknown) => typeof v === "number" || (typeof v === "string" && /^[\d\s/().½–-]+$/.test(v));
+
+/** One live match, stacked like the match page: kit stripe, team, score. Readable from the back of a hall. */
 function LiveSlide({ match }: { match: Match }) {
   const m = useLiveMatch(match);
   const sport = m.category!.sport;
   const d = m.score?.display;
   return (
-    <div className="w-full animate-in fade-in-0 zoom-in-95 duration-700">
-      <div className="mb-[3vh] flex items-center justify-center gap-[1.5vw] font-display text-[4vh] font-bold">
-        <SportIcon icon={sport.icon} color={sport.color} className="size-[5vh]" />
-        {sport.name}, {m.category!.name}, {m.title ?? STAGE_LABEL[m.stage]}
+    <div className="w-full max-w-[86vw]">
+      <div className="mb-[3vh] flex items-center gap-[1.5vw] text-[3.6vh] font-semibold">
+        <LiveBadge className="text-[3vh]" detail={<MatchClock clock={m.clock} template={templateOf(m)} />} />
+        <SportIcon icon={sport.icon} className="size-[4.5vh]" />
+        <span>
+          {sport.name} <span className="text-muted-foreground">{m.category!.name}, {m.title ?? STAGE_LABEL[m.stage]}</span>
+        </span>
       </div>
       {m.home || m.away ? (
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-[3vw]">
-          {[m.home, m.away].map((t, k) => (
-            <div key={k} className={cn("flex flex-col items-center gap-[2vh] text-center", k === 1 && "order-3")}>
-              <TeamBadge college={t?.college} className="h-[16vh] w-[1.6vh]" />
-              <span className="font-display text-[6vh] font-black leading-none">{t?.name ?? "TBD"}</span>
-              <span className="text-[3vh] text-muted-foreground">{k === 0 ? d?.homeSub : d?.awaySub}</span>
-            </div>
-          ))}
-          <div className="order-2 flex items-center gap-[2vw] font-display text-[20vh] font-black leading-none tabular-nums">
-            <ScoreNumber value={d?.home ?? m.home_score} />
-            <span className="text-muted-foreground">–</span>
-            <ScoreNumber value={d?.away ?? m.away_score} />
-          </div>
+        <div className="divide-y divide-border border-y">
+          {(["home", "away"] as const).map((side) => {
+            const t = side === "home" ? m.home : m.away;
+            const v = d ? d[side] : side === "home" ? m.home_score : m.away_score;
+            const sub = side === "home" ? d?.homeSub : d?.awaySub;
+            return (
+              <div key={side} className="flex items-center gap-[2vw] py-[2.5vh]">
+                <TeamBadge college={t?.college} className="h-[16vh] w-[1.4vh]" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-display text-[9vh] leading-none">{t?.name ?? "To be decided"}</span>
+                  <span className="mt-[1vh] block truncate text-[3vh] text-muted-foreground">{t?.college.name}</span>
+                </span>
+                {sub ? <span className="text-[3.6vh] font-semibold text-muted-foreground">{sub}</span> : null}
+                {numeric(v) ? <ScoreNumber value={v} className="font-score text-[20vh]" /> : <span className="text-[5vh] font-semibold text-muted-foreground">{v}</span>}
+              </div>
+            );
+          })}
         </div>
       ) : (
-        <p className="text-center font-display text-[10vh] font-black">{m.title}</p>
+        <p className="font-display text-[10vh]">{m.title}</p>
       )}
-      <div className="mt-[3vh] text-center font-display text-[4vh] font-bold">
-        <MatchClock clock={m.clock} template={templateOf(m)} className="text-live" />
-        {d?.detail ? <p className="text-muted-foreground">{d.detail}</p> : null}
-      </div>
+      {d?.detail ? <p className="mt-[2.5vh] text-[3.6vh] font-semibold">{d.detail}</p> : null}
     </div>
   );
 }
 
 function ListSlide({ title, matches, upcoming }: { title: string; matches: Match[]; upcoming?: boolean }) {
   return (
-    <div className="w-full animate-in fade-in-0 duration-700">
-      <h2 className="mb-[3vh] font-display text-[7vh] font-black">{title}</h2>
-      <ul className="grid grid-cols-2 gap-[2vh]">
+    <div className="w-full max-w-[86vw]">
+      <h2 className="mb-[3vh] font-display text-[7vh]">{title}</h2>
+      <ul className="divide-y divide-border border-y">
         {matches.slice(0, 6).map((m) => (
-          <li key={m.id} className="flex items-center gap-[1.5vw] rounded-md border bg-card px-[1.5vw] py-[2vh] text-[3vh]">
-            <SportIcon icon={m.category!.sport.icon} color={m.category!.sport.color} className="size-[4vh]" />
-            <span className="flex-1 truncate font-semibold">
-              {m.home || m.away ? `${m.home?.name ?? "TBD"} vs ${m.away?.name ?? "TBD"}` : `${m.category!.name} ${m.title}`}
+          <li key={m.id} className="grid grid-cols-[14vw_1fr_auto] items-center gap-[2vw] py-[1.8vh] text-[3.6vh]">
+            <span className="font-score text-[6vh]">{upcoming ? fmtTime(m.scheduled_at).replace(/\s?[ap]m$/i, "") : m.score?.display ? `${m.score.display.home}-${m.score.display.away}` : "Result"}</span>
+            <span className="min-w-0">
+              <span className="flex items-center gap-[1vw] truncate font-semibold">
+                <SportIcon icon={m.category!.sport.icon} className="size-[3.6vh]" />
+                {m.home || m.away ? `${m.home?.name ?? "To be decided"} v ${m.away?.name ?? "to be decided"}` : `${m.category!.name} ${m.title}`}
+              </span>
+              <span className="block truncate text-[2.8vh] text-muted-foreground">
+                {m.category!.sport.name}, {m.category!.name}
+              </span>
             </span>
-            <span className="font-display text-[3.6vh] font-black tabular-nums">
-              {upcoming ? fmtTime(m.scheduled_at) : m.score?.display ? `${m.score.display.home}–${m.score.display.away}` : "FT"}
-            </span>
+            <span className="text-right text-[3vh] text-muted-foreground">{upcoming ? m.venue?.name : m.result_summary}</span>
           </li>
         ))}
       </ul>
@@ -125,16 +137,18 @@ function ListSlide({ title, matches, upcoming }: { title: string; matches: Match
 
 function BoardSlide({ rows }: { rows: LeaderboardRow[] }) {
   return (
-    <div className="w-full max-w-[80vw] animate-in fade-in-0 duration-700">
-      <h2 className="mb-[3vh] font-display text-[7vh] font-black">Championship</h2>
-      <ol className="space-y-[1.2vh]">
-        {rows.map((r) => (
-          <li key={r.college_id} className="flex items-center gap-[2vw] rounded-md border bg-card px-[2vw] py-[1.4vh] text-[3.4vh]">
-            <span className="w-[4vw] font-display text-[5vh] font-black">{r.rank}</span>
-            <TeamBadge college={r} className="h-[5vh] w-[0.8vh]" />
-            <span className="flex-1 font-semibold">{r.name}</span>
-            <span className="tabular-nums">🥇{r.gold} 🥈{r.silver} 🥉{r.bronze}</span>
-            <span className="w-[8vw] text-right font-display text-[5vh] font-black text-primary">{Number(r.points)}</span>
+    <div className="w-full max-w-[86vw]">
+      <h2 className="mb-[3vh] font-display text-[7vh]">Championship</h2>
+      <ol className="divide-y divide-border border-y">
+        {rows.slice(0, 8).map((r) => (
+          <li key={r.college_id} className="flex items-center gap-[2vw] py-[1.2vh] text-[3.6vh]">
+            <span className="w-[4vw] font-score text-[6vh]">{r.rank}</span>
+            <TeamBadge college={r} className="h-[6vh] w-[0.9vh]" />
+            <span className="flex-1 truncate font-bold">{r.name}</span>
+            <span className="text-[3vh] text-muted-foreground">
+              {r.gold} gold, {r.silver} silver, {r.bronze} bronze
+            </span>
+            <span className="w-[9vw] text-right font-score text-[7vh]">{Number(r.points)}</span>
           </li>
         ))}
       </ol>

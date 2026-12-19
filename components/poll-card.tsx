@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { useBrowserValue } from "@/hooks/use-now";
-import { Check, Vote } from "lucide-react";
+import { Check } from "lucide-react";
 import { browserClient } from "@/lib/supabase/client";
 import { isConfigured } from "@/lib/supabase/env";
 import type { Poll, PollOption } from "@/lib/types";
@@ -65,11 +65,7 @@ export function PollCard({ poll }: { poll: Poll }) {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center gap-2 text-xs font-bold text-primary">
-          <Vote className="size-3.5" aria-hidden />
-          {poll.kind === "mvp" ? "MVP vote" : poll.kind === "winner" ? "Who wins?" : "Poll"}
-          {!poll.is_open ? <span className="text-muted-foreground">· Closed</span> : null}
-        </div>
+        {!poll.is_open ? <p className="text-sm font-semibold text-muted-foreground">Voting closed</p> : null}
         <CardTitle>{poll.question}</CardTitle>
       </CardHeader>
       <CardContent>

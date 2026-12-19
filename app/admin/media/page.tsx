@@ -19,7 +19,7 @@ export default async function MediaAdmin() {
   ]);
   const matchOpts = ((matches ?? []) as unknown as { id: string; title: string; home: { name: string } | null; away: { name: string } | null }[]).map((m) => ({
     id: m.id,
-    label: m.home ? `${m.home.name} vs ${m.away?.name ?? "TBD"} · ${m.title}` : m.title,
+    label: m.home ? `${m.home.name} vs ${m.away?.name ?? "TBD"}, ${m.title}` : m.title,
   }));
   return (
     <div className="grid gap-6 lg:grid-cols-[380px_1fr]">

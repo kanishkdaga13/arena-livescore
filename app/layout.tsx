@@ -12,7 +12,7 @@ const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),
-  title: { default: "Arena · Live scores", template: "%s · Arena" },
+  title: { default: "Arena live scores", template: "%s | Arena" },
   description: "Live scores, fixtures, results and medal tables for Arena, the inter-college sports fest of BITS Pilani, Hyderabad Campus.",
   applicationName: "Arena",
   appleWebApp: { capable: true, title: "Arena", statusBarStyle: "default" },

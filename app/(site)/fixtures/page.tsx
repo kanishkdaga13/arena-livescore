@@ -40,8 +40,8 @@ export default async function FixturesPage({ searchParams }: PageProps<"/fixture
       <Suspense>
         <FixtureFilters
           sports={sports.map((s) => ({ value: s.slug, label: s.name }))}
-          categories={sports.flatMap((s) => s.categories.map((c) => ({ value: c.id, label: `${s.name} · ${c.name}`, sport: s.slug })))}
-          days={days.map((d) => ({ value: d.date, label: `Day ${d.n} · ${fmtDay(`${d.date}T12:00:00+05:30`)}` }))}
+          categories={sports.flatMap((s) => s.categories.map((c) => ({ value: c.id, label: `${s.name}, ${c.name}`, sport: s.slug })))}
+          days={days.map((d) => ({ value: d.date, label: `Day ${d.n}, ${fmtDay(`${d.date}T12:00:00+05:30`)}` }))}
           defaultDay={narrowed ? undefined : day}
           venues={venues.map((v) => ({ value: v.id, label: v.name }))}
           colleges={colleges.map((c) => ({ value: c.id, label: c.short_name }))}

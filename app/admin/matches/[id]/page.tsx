@@ -31,7 +31,7 @@ export default async function EditMatch({ params }: PageProps<"/admin/matches/[i
   return (
     <div className="max-w-3xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-display text-4xl font-black uppercase">Edit fixture</h1>
+        <h1 className="font-display text-[28px] leading-8">Edit fixture</h1>
         <div className="flex gap-2">
           <Button asChild><Link href={`/admin/score/${id}`}>Open scorer</Link></Button>
           <Button asChild variant="outline"><Link href={`/matches/${id}`}>Public page</Link></Button>

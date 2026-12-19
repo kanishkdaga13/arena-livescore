@@ -188,7 +188,7 @@ export async function setStatus(
     await supabase.from("match_events").insert({ match_id: matchId, type: "status", payload: { status, text }, description: text, is_key: status !== "live" || Boolean(pushText) });
     if (pushText || status === "delayed" || status === "cancelled") {
       void notifyMatchFollowers(matchId, {
-        title: `${match.category?.sport.name} · ${ctx.homeName} vs ${ctx.awayName}`,
+        title: `${match.category?.sport.name}: ${ctx.homeName} v ${ctx.awayName}`,
         body: text,
         url: pageUrl(matchId),
       }).catch(() => {});

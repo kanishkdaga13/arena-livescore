@@ -18,7 +18,7 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
   return (
     <div className="space-y-6">
       {sp.error === "forbidden" ? <p role="alert" className="rounded-lg bg-destructive/15 p-3 text-sm font-semibold text-destructive">That page needs a super admin.</p> : null}
-      <h1 className="font-display text-4xl font-black uppercase">Control room</h1>
+      <h1 className="font-display text-[28px] leading-8">Control room</h1>
       <Card>
         <CardHeader><CardTitle className="flex items-center gap-2"><Radio className="size-5 text-live" />Live ({live.length})</CardTitle></CardHeader>
         <CardContent>{live.length ? <List matches={live} /> : <p className="text-sm text-muted-foreground">Nothing live in your area.</p>}</CardContent>
@@ -39,7 +39,7 @@ function List({ matches }: { matches: Match[] }) {
           <SportChip sport={m.category!.sport} />
           <div className="min-w-0 flex-1">
             <p className="truncate font-semibold">{m.home || m.away ? `${m.home?.name ?? "TBD"} vs ${m.away?.name ?? "TBD"}` : `${m.category?.name} ${m.title}`}</p>
-            <p className="text-xs text-muted-foreground">{m.category?.name} · {m.title} · {fmtDateTime(m.scheduled_at)}</p>
+            <p className="text-xs text-muted-foreground">{m.category?.name}, {m.title}, {fmtDateTime(m.scheduled_at)}</p>
           </div>
           {m.status === "live" ? <LiveBadge /> : null}
           <Button asChild size="lg"><Link href={`/admin/score/${m.id}`}>Score</Link></Button>

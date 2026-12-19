@@ -150,7 +150,7 @@ function InningsCard({ inn, n, names }: { inn: Innings; n: number; names: Names 
       </Table>
       <p className="border-t px-3 py-2 text-xs text-muted-foreground">
         Extras {extras} (wd {inn.extras.wd}, nb {inn.extras.nb}, b {inn.extras.b}, lb {inn.extras.lb})
-        {inn.fallOfWickets.length ? ` · FoW: ${inn.fallOfWickets.map((f) => `${f.runs}-${f.wicket}`).join(", ")}` : ""}
+        {inn.fallOfWickets.length ? `. Fall of wickets: ${inn.fallOfWickets.map((f) => `${f.runs}-${f.wicket}`).join(", ")}` : ""}
       </p>
       <Table>
         <TableHeader>
@@ -259,8 +259,8 @@ function BasketballStats({ s, names }: { s: BasketballState; names: Names }) {
       </Table>
       <TwoCol
         names={names}
-        home={<TopList rows={top("home").map(([id, p]) => [names.player(id), `${p.pts} pts · ${p.fouls} F`])} />}
-        away={<TopList rows={top("away").map(([id, p]) => [names.player(id), `${p.pts} pts · ${p.fouls} F`])} />}
+        home={<TopList rows={top("home").map(([id, p]) => [names.player(id), `${p.pts} pts, ${p.fouls} fouls`])} />}
+        away={<TopList rows={top("away").map(([id, p]) => [names.player(id), `${p.pts} pts, ${p.fouls} fouls`])} />}
       />
     </div>
   );
@@ -306,8 +306,8 @@ function KabaddiStats({ s, names }: { s: KabaddiState; names: Names }) {
       </Table>
       <TwoCol
         names={names}
-        home={<TopList rows={top("home").map(([id, p]) => [names.player(id), `R ${p.raid} · T ${p.tackle}`])} />}
-        away={<TopList rows={top("away").map(([id, p]) => [names.player(id), `R ${p.raid} · T ${p.tackle}`])} />}
+        home={<TopList rows={top("home").map(([id, p]) => [names.player(id), `${p.raid} raid, ${p.tackle} tackle`])} />}
+        away={<TopList rows={top("away").map(([id, p]) => [names.player(id), `${p.raid} raid, ${p.tackle} tackle`])} />}
       />
     </div>
   );

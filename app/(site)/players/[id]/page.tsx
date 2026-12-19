@@ -56,7 +56,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
             <li key={t.team.id}>
               <Link href={`/teams/${t.team.id}`} className="flex items-center justify-between gap-2 rounded-lg border bg-card p-3 hover:border-strong">
                 <SportChip sport={t.team.category.sport} />
-                <span className="text-sm">{t.team.category.name}{t.is_captain ? " · Captain" : ""}{t.jersey_no ? ` · #${t.jersey_no}` : ""}</span>
+                <span className="text-sm">{t.team.category.name}{t.is_captain ? ", captain" : ""}{t.jersey_no ? `, shirt ${t.jersey_no}` : ""}</span>
               </Link>
             </li>
           ))}

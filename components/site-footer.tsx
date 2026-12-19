@@ -7,7 +7,7 @@ export async function SiteFooter() {
   return (
     <footer className="mt-12 border-t bg-card/40 pb-24 lg:pb-8">
       {sponsors.length ? (
-        <section aria-label="Sponsors" className="mx-auto max-w-6xl px-4 py-6">
+        <section aria-label="Event partners" className="mx-auto max-w-6xl px-4 py-6">
           <h2 className="mb-3 text-sm font-semibold text-muted-foreground">Partners</h2>
           <ul className="flex flex-wrap items-center gap-3">
             {sponsors.map((s) => (

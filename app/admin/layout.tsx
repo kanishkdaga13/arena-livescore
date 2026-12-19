@@ -8,7 +8,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { signOut } from "./_actions/auth";
 
-export const metadata: Metadata = { title: { default: "Admin", template: "%s · Arena admin" }, robots: { index: false } };
+export const metadata: Metadata = { title: { default: "Admin", template: "%s | Arena admin" }, robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -32,7 +32,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
           <Link href="/admin" aria-label="Admin home"><ArenaLogo className="text-xl" /></Link>
-          <span className="rounded bg-primary/15 px-2 py-0.5 text-xs font-bold text-primary">{role}</span>
+          <span className="rounded-[3px] border border-strong px-1.5 py-0.5 text-[13px] font-semibold">{role}</span>
           <div className="ml-auto flex items-center gap-1">
             <Button asChild variant="ghost" size="sm"><Link href="/">View site</Link></Button>
             <ThemeToggle />

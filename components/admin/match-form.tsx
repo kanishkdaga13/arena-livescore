@@ -23,7 +23,7 @@ export function MatchForm({ match, categories, teams, venues, siblings }: { matc
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Category">
           <NativeSelect name="category_id" value={cat} onChange={(e) => setCat(e.target.value)} required>
-            {categories.map((c) => <option key={c.id} value={c.id}>{c.sport} · {c.name}</option>)}
+            {categories.map((c) => <option key={c.id} value={c.id}>{c.sport}, {c.name}</option>)}
           </NativeSelect>
         </Field>
         <Field label="Stage">
@@ -31,7 +31,7 @@ export function MatchForm({ match, categories, teams, venues, siblings }: { matc
             {Object.entries(STAGE_LABEL).map(([k, v]) => <option key={k} value={k}>{v} ({k})</option>)}
           </NativeSelect>
         </Field>
-        <Field label="Title" hint="e.g. Group A · Match 3, Semi-final 1, Heat 2">
+        <Field label="Title" hint="For example &quot;Group A, match 3&quot;, &quot;Semi-final 1&quot; or &quot;Heat 2&quot;">
           <Input name="title" defaultValue={match?.title ?? ""} />
         </Field>
         <div className="grid grid-cols-3 gap-2">

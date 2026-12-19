@@ -31,7 +31,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
   const who = new Map((people ?? []).map((p) => [p.id, p.email]));
   return (
     <div>
-      <h1 className="mb-4 font-display text-4xl font-black uppercase">Audit log</h1>
+      <h1 className="mb-4 font-display text-[28px] leading-8">Audit log</h1>
       <Table>
         <TableHeader><TableRow><TableHead>When</TableHead><TableHead>Who</TableHead><TableHead>What</TableHead><TableHead>Change</TableHead></TableRow></TableHeader>
         <TableBody>

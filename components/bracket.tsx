@@ -19,7 +19,7 @@ export function Bracket({ matches }: { matches: Match[] }) {
       <ol className="flex min-w-max gap-6" aria-label="Knockout bracket">
         {rounds.map((r) => (
           <li key={r.stage} className="flex w-60 flex-col">
-            <h4 className="mb-2 text-sm font-semibold text-muted-foreground">{STAGE_LABEL[r.stage]}</h4>
+            <h3 className="mb-2 text-sm font-semibold text-muted-foreground">{STAGE_LABEL[r.stage]}</h3>
             <ul className="flex flex-1 flex-col justify-around gap-3">
               {r.list.map((m) => <BracketMatch key={m.id} match={m} />)}
               {r.stage === "final" && third ? (
@@ -50,7 +50,7 @@ function BracketMatch({ match, label }: { match: Match; label?: string }) {
   };
   return (
     <li className={cn("list-none", label && "mt-6")}>
-      {label ? <h4 className="mb-2 text-sm font-semibold text-muted-foreground">{label}</h4> : null}
+      {label ? <h3 className="mb-2 text-sm font-semibold text-muted-foreground">{label}</h3> : null}
       <Link href={`/matches/${m.id}`} className={cn("block divide-y overflow-hidden rounded-md border bg-card hover:border-strong", m.status === "live" && "border-strong")}>
         {m.status === "live" ? <div className="px-2.5 py-1"><LiveBadge /></div> : null}
         {line("home")}

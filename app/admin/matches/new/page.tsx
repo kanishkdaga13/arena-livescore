@@ -9,7 +9,7 @@ export default async function NewMatch() {
   const d = await formData(staff);
   return (
     <div className="max-w-3xl">
-      <h1 className="mb-4 font-display text-4xl font-black uppercase">New fixture</h1>
+      <h1 className="mb-4 font-display text-[28px] leading-8">New fixture</h1>
       <MatchForm {...d} />
     </div>
   );

@@ -18,7 +18,7 @@ export default async function AdminMatches({ searchParams }: PageProps<"/admin/m
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-4xl font-black uppercase">Matches</h1>
+        <h1 className="font-display text-[28px] leading-8">Matches</h1>
         {canCreate ? <Button asChild><Link href="/admin/matches/new"><Plus />New fixture</Link></Button> : null}
       </div>
       <form className="mb-4 flex flex-wrap gap-2 text-sm">
@@ -50,7 +50,7 @@ export default async function AdminMatches({ searchParams }: PageProps<"/admin/m
               <TableCell><SportChip sport={m.category!.sport} /><span className="block text-xs text-muted-foreground">{m.category?.name}</span></TableCell>
               <TableCell className="max-w-64 whitespace-normal">
                 <span className="font-semibold">{m.home || m.away ? `${m.home?.name ?? "TBD"} vs ${m.away?.name ?? "TBD"}` : m.title}</span>
-                <span className="block text-xs text-muted-foreground">{m.title}{m.score?.display ? ` · ${m.score.display.home}–${m.score.display.away}` : ""}</span>
+                <span className="block text-xs text-muted-foreground">{m.title}{m.score?.display ? `, ${m.score.display.home}–${m.score.display.away}` : ""}</span>
               </TableCell>
               <TableCell><Badge variant={m.status === "live" ? "live" : "muted"}>{STATUS_LABEL[m.status]}</Badge></TableCell>
               <TableCell className="space-x-1 text-right">

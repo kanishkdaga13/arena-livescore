@@ -40,7 +40,7 @@ export default async function PollsAdmin() {
               <NativeSelect name="match_id" defaultValue="">
                 <option value="">—</option>
                 {((matches ?? []) as unknown as { id: string; title: string; home: { name: string } | null; away: { name: string } | null }[]).map((m) => (
-                  <option key={m.id} value={m.id}>{m.home?.name} vs {m.away?.name} · {m.title}</option>
+                  <option key={m.id} value={m.id}>{m.home?.name} vs {m.away?.name}, {m.title}</option>
                 ))}
               </NativeSelect>
             </Field>
@@ -59,9 +59,9 @@ export default async function PollsAdmin() {
           <li key={p.id} className="rounded-md border bg-card p-3">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <p className="text-xs text-muted-foreground">{p.kind}{p.is_open ? " · open" : " · closed"}{p.is_hidden ? " · hidden" : ""}</p>
+                <p className="text-xs text-muted-foreground">{p.kind}{p.is_open ? ", open" : ", closed"}{p.is_hidden ? ", hidden" : ""}</p>
                 <p className="font-semibold">{p.question}</p>
-                <p className="text-xs text-muted-foreground">{p.options.map((o) => `${o.label}: ${o.votes}`).join(" · ")}</p>
+                <p className="text-xs text-muted-foreground">{p.options.map((o) => `${o.label}: ${o.votes}`).join(", ")}</p>
               </div>
               <div className="flex flex-wrap gap-1">
                 <form action={updatePoll.bind(null, p.id, { is_open: !p.is_open })}><Button size="sm" variant="outline">{p.is_open ? "Close" : "Reopen"}</Button></form>

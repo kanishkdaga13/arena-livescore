@@ -12,10 +12,10 @@ import { addCategory, addSport, updateSportRules } from "../_actions/content";
 export const metadata = { title: "Sports" };
 
 const TEMPLATE_HINT = `{"points":{"win":2,"draw":1,"loss":0}} plus template keys:
-cricket: overs, wickets · goals/kabaddi: periods, period_minutes
+cricket: overs, wickets, goals/kabaddi: periods, period_minutes
 sets: points_per_set, final_set_points, sets_to_win, win_by, cap
-tennis: sets_to_win, games_per_set · chess: boards
-frames: frames_to_win, unit ("Frame"|"Board"|"Rubber") · points: target, period_label`;
+tennis: sets_to_win, games_per_set, chess: boards
+frames: frames_to_win, unit ("Frame"|"Board"|"Rubber"), points: target, period_label`;
 
 export default async function SportsAdmin() {
   const staff = await requireStaff();
@@ -68,7 +68,7 @@ export default async function SportsAdmin() {
             <summary className="flex cursor-pointer items-center gap-2 font-semibold">
               <SportIcon icon={s.icon} color={s.color} />
               {s.name}
-              <span className="text-xs font-normal text-muted-foreground">{s.scoring_template} · {s.categories.map((c) => c.name).join(", ")}</span>
+              <span className="text-xs font-normal text-muted-foreground">{s.scoring_template}, {s.categories.map((c) => c.name).join(", ")}</span>
             </summary>
             <ActionForm action={updateSportRules} submit="Save rules" className="mt-3">
               <input type="hidden" name="id" value={s.id} />

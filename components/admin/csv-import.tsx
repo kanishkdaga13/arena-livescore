@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 const TEMPLATES: Record<ImportKind, string> = {
   teams: "sport,category,college,team_name,group,seed\nfootball,Boys,BPHC,,A,1\nbadminton,Mixed Doubles,IITH,Rao / Iyer (IITH),,",
   players: "college,full_name,gender,sport,category,team_name,jersey_no,captain\nBPHC,Arjun Rao,men,football,Boys,,10,yes",
-  fixtures: "sport,category,stage,title,group,round,home,away,venue,start\nfootball,Boys,group,Group A · Match 1,A,1,BPHC,IITH,Football Ground,2027-02-06 09:00",
+  fixtures: "sport,category,stage,title,group,round,home,away,venue,start\nfootball,Boys,group,\"Group A, match 1\",A,1,BPHC,IITH,Football Ground,2027-02-06 09:00",
 };
 
 export function CsvImport() {

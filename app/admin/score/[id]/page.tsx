@@ -26,7 +26,7 @@ export default async function ScorePage({ params }: PageProps<"/admin/score/[id]
     ]);
     return (
       <div className="mx-auto max-w-2xl">
-        <h1 className="mb-1 font-display text-3xl font-black uppercase">{m.category?.sport.name} · {m.category?.name}</h1>
+        <h1 className="mb-1 font-display text-2xl">{m.category?.sport.name}, {m.category?.name}</h1>
         <p className="mb-4 text-muted-foreground">{m.title}. Times as 12.34 or 1:02.45, distances in metres. Positions are worked out automatically.</p>
         <ResultsSheet match={m} participants={(parts ?? []) as Participant[]} teams={(teams ?? []) as Team[]} />
       </div>

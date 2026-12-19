@@ -68,7 +68,7 @@ export default async function SettingsPage() {
           <ul className="space-y-1 text-sm">
             {(sponsors ?? []).map((sp: { id: string; name: string; tier: string }) => (
               <li key={sp.id} className="flex items-center justify-between">
-                <span><b>{sp.name}</b> · {sp.tier}</span>
+                <span><b>{sp.name}</b>, {sp.tier}</span>
                 <form action={deleteSponsor.bind(null, sp.id)}><ConfirmButton size="sm" variant="ghost" message={`Remove ${sp.name}?`}>Remove</ConfirmButton></form>
               </li>
             ))}

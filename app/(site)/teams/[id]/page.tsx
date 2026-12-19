@@ -18,7 +18,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/teams/[id]">): Promise<Metadata> {
   const t = await getTeam((await params).id);
-  return t ? { title: `${t.team.name} · ${t.team.category.sport.name} ${t.team.category.name}` } : {};
+  return t ? { title: `${t.team.name}, ${t.team.category.sport.name} ${t.team.category.name}` } : {};
 }
 
 export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
@@ -35,7 +35,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
           <Link href={`/sports/${team.category.sport.slug}?cat=${team.category.id}`}><SportChip sport={team.category.sport} /></Link>
           <h1 className="mt-1 font-display text-4xl font-black leading-none">{team.name}</h1>
           <p className="text-muted-foreground">
-            {team.category.name} · <Link href={`/colleges/${team.college.id}`} className="hover:underline">{team.college.name}</Link>
+            {team.category.name}, <Link href={`/colleges/${team.college.id}`} className="hover:underline">{team.college.name}</Link>
           </p>
           {played.length ? <p className="mt-1 text-sm font-semibold">{wins} won, {played.length - wins} lost, from {played.length} played</p> : null}
         </div>
@@ -50,7 +50,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
                 <li key={h.match_id}>
                   <Link href={`/matches/${h.match_id}`} className="flex items-center justify-between rounded-lg border bg-card p-3 text-sm hover:border-strong">
                     <span><b>{h.match.title ?? STAGE_LABEL[h.match.stage]}</b>, {fmtDateTime(h.match.scheduled_at)}</span>
-                    <span className="tabular-nums">{h.result_display ?? "–"} {h.position ? `· #${h.position}` : ""}</span>
+                    <span className="tabular-nums">{h.result_display ?? "–"} {h.position ? `, placed ${h.position}` : ""}</span>
                   </Link>
                 </li>
               ))}

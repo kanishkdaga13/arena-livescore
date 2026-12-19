@@ -18,7 +18,7 @@ export function FollowingList() {
   if (!list.length)
     return (
       <p className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
-        You aren&apos;t following anything yet. Tap <b>Follow</b> on a <Link className="text-primary underline" href="/colleges">college</Link>, <Link className="text-primary underline" href="/sports">sport</Link> or team page.
+        You aren&apos;t following anything yet. Tap <b>Get alerts</b> on a <Link className="text-primary underline" href="/colleges">college</Link>, <Link className="text-primary underline" href="/sports">sport</Link> or team page.
       </p>
     );
   return (

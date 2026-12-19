@@ -51,7 +51,7 @@ export default async function PostsPage() {
           <li key={p.id} className="rounded-md border bg-card p-3">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <p className="text-xs text-muted-foreground">{p.kind} · {fmtDateTime(p.published_at)}{p.is_ticker ? " · ticker" : ""}{p.is_pinned ? " · pinned" : ""}{!p.published ? " · hidden" : ""}</p>
+                <p className="text-xs text-muted-foreground">{p.kind}, {fmtDateTime(p.published_at)}{p.is_ticker ? ", ticker" : ""}{p.is_pinned ? ", pinned" : ""}{!p.published ? ", hidden" : ""}</p>
                 <p className="font-semibold">{p.title}</p>
               </div>
               {staff.isSuper ? (

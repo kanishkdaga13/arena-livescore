@@ -89,7 +89,7 @@ export function ResultsSheet({ match, participants, teams }: { match: Match; par
               <div className="mt-2 grid gap-1">
                 {LIFTS.map((lift) => (
                   <div key={lift} className="grid grid-cols-[70px_repeat(3,1fr)] items-center gap-1 text-xs">
-                    <span className="font-semibold uppercase">{lift}</span>
+                    <span className="font-semibold capitalize">{lift}</span>
                     {[0, 1, 2].map((k) => {
                       const a = r.details[lift]?.[k] ?? { kg: 0, good: null };
                       return (
