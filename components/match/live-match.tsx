@@ -230,7 +230,7 @@ function Lineups({ m, squads }: { m: Match; squads: SquadMember[] }) {
             {squads.filter((s) => s.team_id === team?.id).map((s) => (
               <li key={s.player.id} className="flex items-center gap-2">
                 <span className="w-6 text-right tabular-nums text-muted-foreground">{s.jersey_no ?? ""}</span>
-                <Link href={`/players/${s.player.id}`} className="hover:underline">{s.player.full_name}</Link>
+                <Link href={`/players/${s.player.id}`} className="flex min-h-10 min-w-0 flex-1 items-center hover:underline">{s.player.full_name}</Link>
                 {s.is_captain ? <span className="text-sm font-semibold text-muted-foreground">(captain)</span> : null}
               </li>
             ))}

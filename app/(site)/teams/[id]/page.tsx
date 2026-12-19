@@ -63,7 +63,7 @@ export default async function TeamPage({ params }: PageProps<"/teams/[id]">) {
             {squad.map((s) => (
               <li key={s.player.id} className="flex items-center gap-3 px-3 py-2 text-sm">
                 <span className="w-6 text-right tabular-nums text-muted-foreground">{s.jersey_no ?? ""}</span>
-                <Link href={`/players/${s.player.id}`} className="flex-1 font-medium hover:underline">{s.player.full_name}</Link>
+                <Link href={`/players/${s.player.id}`} className="flex min-h-10 flex-1 items-center font-medium hover:underline">{s.player.full_name}</Link>
                 {s.is_captain ? <span className="text-xs font-bold text-primary">C</span> : null}
               </li>
             ))}

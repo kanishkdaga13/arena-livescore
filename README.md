@@ -36,6 +36,9 @@ It is a mobile-first PWA built with Next.js (App Router), TypeScript, Tailwind a
 **Admin** (`/admin`)
 - **Roles.** **Super admin** (everything), **Sport coordinator** (their sport's fixtures, teams and scorers) and **Scorer** (only the matches assigned to them). These rules are enforced by row-level security in the database, not just the UI.
 - **Phone scorer.** Big tap targets per sport, a cricket ball pad, a player picker, a match clock, undo, and an end-of-match dialog. Results sheets are used for heats and individual events.
+- **Scoring without signal.** Taps are kept on the phone and sent when the connection returns, in order and only once. If two phones score the same match, the second one catches up before its taps are saved. Starting, pausing and ending a match still need a connection.
+- **Fixture generator.** Makes groups, a knockout or a league for a category, spreads the matches over the days and grounds you pick, and shows a preview before anything is saved. Team rest, other sports' matches and shared players are taken into account. It won't touch a category where play has begun. Heats are not generated.
+- **Clashes.** Lists every ground, team and player booked twice. Saving a fixture that clashes shows a warning first.
 - **Fixtures.** Create, edit and delete fixtures, set status (scheduled, live, delayed, completed, postponed, cancelled, walkover), and assign scorers.
 - **Score corrections.** A correction requires a reason. Every change to matches, events, participants, roles and championship points is written to an **audit log**.
 - **CSV import** for teams, players and fixtures.
@@ -52,6 +55,7 @@ app/bigscreen/      projector mode
 app/api/push/       push subscribe / follow endpoints
 components/         UI (components/ui = shadcn-style primitives)
 lib/scoring/        one scoring engine per template (event-sourced; undo = replay without the last event)
+lib/fixtures/       draws, timetable and clash detection
 lib/queries.ts      all public data reads
 supabase/migrations schema, functions/triggers, RLS, realtime + storage
 supabase/seed.sql   generated demo data
@@ -63,7 +67,7 @@ public/sw.js        service worker (offline cache + push)
 
 ### 1. Supabase
 
-1. Create a project at [supabase.com](https://supabase.com).
+1. Create a project at [supabase.com](https://supabase.com). Pick the Mumbai region (`ap-south-1`): `vercel.json` runs the site there too, so the two are close to each other and to the crowd.
 2. Apply the migrations in order. Pick one option:
    - With the CLI:
      ```bash
@@ -115,11 +119,14 @@ After that, grant other roles from **Admin → Users**. A user has to sign in on
 2. Add the same environment variables.
 3. Deploy.
 
-Public pages are cached and revalidated every 10 to 60 seconds, and live scores reach open pages over Supabase Realtime, so traffic spikes hit the CDN rather than the database.
+Public pages are cached and revalidated every 10 to 60 seconds, and live scores reach open pages over Supabase Realtime, so traffic spikes hit the CDN rather than the database. The schedule, sport, gallery and big-screen pages depend on the address, so they can't be cached whole. Visitors share their data for 10 to 60 seconds instead.
+
+**Live connections.** Supabase limits how many pages can be connected at once (see the limits of your plan). A page connects only while it is on screen and shows a match that is live, delayed or about to start. When the limit is reached, pages refresh every 20 seconds instead.
 
 ## Running the fest
 
-- **Before.** Fill in **Admin → Settings**: fest dates, the registration link, and championship points per placement. Then import teams, players and fixtures in that order from **Admin → Import**. CSV templates are on the page.
+- **Before.** Fill in **Admin → Settings**: fest dates, the registration link, and championship points per placement. Then import teams and players in that order from **Admin → Import**. CSV templates are on the page. Importing a players file twice adds nobody twice: the same name at the same college counts as one person.
+- **Fixtures.** On **Admin → Clashes**, set how many matches each ground can hold at once (every ground starts at 1). Then use **Admin → Generate fixtures** for each category, or import a fixtures file. When the groups are finished, press the button there to put the qualifiers into the knockout.
 - **Scoring.** Assign each scorer to their matches on the match's admin page. On match day they open **Admin → Score** on a phone. Every tap is an event, so **Undo** is always safe.
 - **Corrections.** After a match ends, a coordinator can correct the result from the match's admin page with a reason. The change is logged and standings recompute automatically.
 - **Push on iPhone.** Notifications only work after the site is added to the Home Screen (Share → Add to Home Screen). Android and desktop work in the browser.
@@ -130,6 +137,8 @@ Public pages are cached and revalidated every 10 to 60 seconds, and live scores 
 |---|---|
 | `npm run dev` / `build` / `start` | Next.js |
 | `npm run lint` / `typecheck` | ESLint / TypeScript |
-| `npm test` | Scoring engine tests (Vitest) |
+| `npm test` | Tests for scoring, offline taps, fixtures and the database functions (Vitest) |
 | `npm run seed:generate` | Regenerates `supabase/seed.sql` |
 | `npm run vapid:generate` | Creates push keys |
+
+Type checks, lint and tests also run on GitHub for every push (`.github/workflows/ci.yml`).
