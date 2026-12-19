@@ -6,13 +6,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+/** Only ever a path on this site. */
+const pathOr = (p: string | null, fallback: string) => (p && /^\/(?![/\\])/.test(p) ? p : fallback);
+
 export function LoginForm() {
   const params = useSearchParams();
   const router = useRouter();
-  const next = params.get("next")?.startsWith("/") ? params.get("next")! : "/admin";
+  const next = pathOr(params.get("next"), "/admin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [msg, setMsg] = useState<string | null>(params.get("error") === "no-role" ? "Your account has no staff role yet. Ask a super admin to add you." : null);
+  const [withPassword, setWithPassword] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [msg, setMsg] = useState<string | null>(
+    params.get("error") === "link" ? "That link didn't work. It may be old, already used, or opened in a different browser. Ask for a new one and open it in this browser." : null,
+  );
   const [busy, setBusy] = useState(false);
 
   async function signIn(e: React.FormEvent) {
@@ -20,7 +27,7 @@ export function LoginForm() {
     setBusy(true);
     setMsg(null);
     const supabase = browserClient();
-    if (password) {
+    if (withPassword) {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       setBusy(false);
       if (error) return setMsg(error.message);
@@ -32,8 +39,19 @@ export function LoginForm() {
         options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`, shouldCreateUser: true },
       });
       setBusy(false);
-      setMsg(error ? error.message : "Check your email for a sign-in link.");
+      if (error) setMsg(error.message);
+      else setSent(true);
     }
+  }
+
+  if (sent) {
+    return (
+      <div role="status" className="space-y-3">
+        <p className="text-lg font-semibold">Check your email</p>
+        <p className="text-[15px]">We sent a sign-in link to {email}. Open it in this browser. You don&apos;t need a password.</p>
+        <Button type="button" variant="outline" onClick={() => setSent(false)}>Use a different email or send again</Button>
+      </div>
+    );
   }
 
   return (
@@ -42,14 +60,19 @@ export function LoginForm() {
         <Label htmlFor="email">Email</Label>
         <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
       </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="password">Password <span className="font-normal text-muted-foreground">(leave blank for a magic link)</span></Label>
-        <Input id="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-      </div>
+      {withPassword ? (
+        <div className="space-y-1.5">
+          <Label htmlFor="password">Password</Label>
+          <Input id="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+        </div>
+      ) : null}
       <Button type="submit" size="lg" className="w-full" disabled={busy}>
-        {busy ? "Signing in…" : password ? "Sign in" : "Email me a link"}
+        {busy ? (withPassword ? "Signing in…" : "Sending…") : withPassword ? "Sign in" : "Email me a sign-in link"}
       </Button>
-      {msg ? <p role="status" className="text-sm text-muted-foreground">{msg}</p> : null}
+      {msg ? <p role="alert" className="text-sm font-medium">{msg}</p> : null}
+      <button type="button" className="min-h-10 text-sm font-semibold underline underline-offset-4" onClick={() => { setWithPassword(!withPassword); setMsg(null); }}>
+        {withPassword ? "Email me a link instead" : "I have a password"}
+      </button>
     </form>
   );
 }

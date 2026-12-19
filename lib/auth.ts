@@ -32,7 +32,7 @@ export const getStaff = cache(async (): Promise<Staff | null> => {
 export async function requireStaff(): Promise<Staff> {
   const s = await getStaff();
   if (!s) redirect("/login?next=/admin");
-  if (!s.roles.length) redirect("/login?error=no-role");
+  if (!s.roles.length) redirect("/login");
   return s;
 }
 
