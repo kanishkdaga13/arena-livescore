@@ -56,7 +56,7 @@ export default async function PollsAdmin() {
       </Card>
       <ul className="space-y-2">
         {polls.map((p) => (
-          <li key={p.id} className="rounded-xl border bg-card p-3">
+          <li key={p.id} className="rounded-md border bg-card p-3">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <p className="text-xs text-muted-foreground">{p.kind}{p.is_open ? " · open" : " · closed"}{p.is_hidden ? " · hidden" : ""}</p>

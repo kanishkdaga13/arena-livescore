@@ -37,7 +37,7 @@ export function FollowButton({ target, size = "default" }: { target: FollowTarge
     <div className="flex flex-col items-end gap-1">
       <Button variant={on ? "default" : "outline"} size={size} onClick={toggle} disabled={busy} aria-pressed={on}>
         {on ? <BellRing /> : <Bell />}
-        {on ? "Following" : "Follow"}
+        {on ? "Alerts on" : "Get alerts"}
         <span className="sr-only"> {target.label} for live alerts</span>
       </Button>
       {msg ? <p role="status" className="max-w-56 text-right text-xs text-muted-foreground">{msg}</p> : null}

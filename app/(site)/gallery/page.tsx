@@ -13,7 +13,7 @@ export default async function GalleryPage({ searchParams }: PageProps<"/gallery"
   const day = typeof sp.day === "string" ? Number(sp.day) : undefined;
   const [items, sports] = await Promise.all([getMedia({ sport, day }), getSports()]);
   const chip = (href: string, label: string, active: boolean) => (
-    <Link key={href} href={href} scroll={false} aria-current={active ? "page" : undefined} className={cn("whitespace-nowrap rounded-full border px-3 py-1 text-sm font-semibold", active ? "border-primary bg-primary text-primary-foreground" : "hover:border-primary/60")}>
+    <Link key={href} href={href} scroll={false} aria-current={active ? "page" : undefined} className={cn("whitespace-nowrap rounded-full border px-3 py-1 text-sm font-semibold", active ? "border-primary bg-primary text-primary-foreground" : "hover:border-strong")}>
       {label}
     </Link>
   );
@@ -24,7 +24,7 @@ export default async function GalleryPage({ searchParams }: PageProps<"/gallery"
   };
   return (
     <PageShell>
-      <PageTitle title="Gallery" kicker="Photos & highlights" />
+      <PageTitle title="Gallery" />
       <div className="no-scrollbar mb-3 flex gap-2 overflow-x-auto">
         {chip(q({ day: undefined }), "All days", !day)}
         {[1, 2, 3, 4].map((d) => chip(q({ day: d }), `Day ${d}`, day === d))}

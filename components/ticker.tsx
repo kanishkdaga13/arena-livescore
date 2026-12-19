@@ -1,25 +1,17 @@
-import { Megaphone } from "lucide-react";
+import Link from "next/link";
 import type { Post } from "@/lib/types";
 
+/** The latest pinned notice as one static line (the motion budget is reserved for scores). */
 export function AnnouncementTicker({ posts }: { posts: Post[] }) {
-  if (!posts.length) return null;
-  const items = [...posts, ...posts];
+  const p = posts[0];
+  if (!p) return null;
   return (
-    <section aria-label="Announcements" className="flex items-center overflow-hidden border-y bg-primary/10">
-      <span className="z-10 flex shrink-0 items-center gap-1.5 bg-primary px-3 py-2 text-xs font-black uppercase tracking-wider text-primary-foreground">
-        <Megaphone className="size-3.5" aria-hidden />
-        Updates
-      </span>
-      <div className="relative flex-1 overflow-hidden">
-        <ul className="ticker-track flex w-max gap-10 whitespace-nowrap py-2 pl-6 text-sm font-medium" tabIndex={0}>
-          {items.map((p, i) => (
-            <li key={`${p.id}-${i}`} aria-hidden={i >= posts.length} className="flex items-center gap-10">
-              {p.title}
-              <span aria-hidden className="text-primary">◆</span>
-            </li>
-          ))}
-        </ul>
-      </div>
+    <section aria-label="Latest notice" className="border-b bg-card">
+      <Link href={`/news/${p.id}`} className="mx-auto flex max-w-6xl items-baseline gap-2 px-4 py-2.5 text-[15px] leading-snug">
+        <span className="shrink-0 font-bold">Notice</span>
+        <span className="line-clamp-2 text-foreground">{p.title}</span>
+        {posts.length > 1 ? <span className="ml-auto shrink-0 text-sm text-muted-foreground">+{posts.length - 1} more</span> : null}
+      </Link>
     </section>
   );
 }

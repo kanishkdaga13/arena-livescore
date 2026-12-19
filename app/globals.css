@@ -3,52 +3,68 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Arena palette: dark by default, light mode via the toggle (html.light) */
-:root {
-  --radius: 0.75rem;
-  --background: oklch(0.15 0.012 265);
-  --foreground: oklch(0.97 0.005 265);
-  --card: oklch(0.195 0.014 265);
-  --card-foreground: var(--foreground);
-  --popover: var(--card);
-  --popover-foreground: var(--foreground);
-  --primary: oklch(0.7 0.2 41);            /* Arena orange */
-  --primary-foreground: oklch(0.16 0.02 41);
-  --secondary: oklch(0.26 0.016 265);
-  --secondary-foreground: var(--foreground);
-  --muted: oklch(0.24 0.014 265);
-  --muted-foreground: oklch(0.74 0.015 265);
-  --accent: oklch(0.28 0.02 265);
-  --accent-foreground: var(--foreground);
-  --destructive: oklch(0.62 0.22 25);
-  --border: oklch(0.3 0.015 265);
-  --input: oklch(0.32 0.015 265);
-  --ring: oklch(0.7 0.2 41);
-  --live: oklch(0.63 0.24 22);
-  --volt: oklch(0.9 0.2 125);               /* highlight for score changes */
-  color-scheme: dark;
+/* Arena "daylight scoreboard" palette.
+   Light is the default because the site is read outdoors in direct sun.
+   The app speaks in ink and greys; colour belongs to the colleges (kit stripes only).
+   Hi-vis is only ever a fill under ink text, never text itself. */
+:root,
+.daylight {
+  --radius: 0.375rem;
+  --chalk: #f1f3f2;
+  --paper: #ffffff;
+  --ink: #000000;
+  --graphite: #434b50;
+  --rule: #c9cfd2;
+  --hivis: #ffe100;
+  --signal: #c8102e;
+  color-scheme: light;
 }
 
-.light {
-  --background: oklch(0.985 0.003 265);
-  --foreground: oklch(0.18 0.02 265);
-  --card: oklch(1 0 0);
-  --card-foreground: var(--foreground);
-  --popover: var(--card);
-  --primary: oklch(0.6 0.2 41);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.95 0.005 265);
-  --secondary-foreground: var(--foreground);
-  --muted: oklch(0.955 0.005 265);
-  --muted-foreground: oklch(0.45 0.02 265);
-  --accent: oklch(0.94 0.01 265);
-  --accent-foreground: var(--foreground);
-  --border: oklch(0.89 0.008 265);
-  --input: oklch(0.87 0.008 265);
-  --ring: oklch(0.6 0.2 41);
-  --live: oklch(0.57 0.23 25);
-  --volt: oklch(0.6 0.17 135);
-  color-scheme: light;
+/* Roles, recomputed wherever the primitives change (a .dark or .daylight subtree). */
+:root,
+.daylight,
+.dark {
+  --background: var(--chalk);
+  --foreground: var(--ink);
+  --card: var(--paper);
+  --card-foreground: var(--ink);
+  --popover: var(--paper);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: var(--paper);
+  --secondary: #e3e7e5;
+  --secondary-foreground: var(--ink);
+  --muted: #e3e7e5;
+  --muted-foreground: var(--graphite);
+  --accent: #e3e7e5;
+  --accent-foreground: var(--ink);
+  --destructive: var(--signal);
+  --border: var(--rule);
+  --strong: var(--ink);           /* plate outlines, kit-stripe outline */
+  --input: #9aa3a8;
+  --ring: var(--ink);
+  --live: var(--hivis);
+  --live-foreground: #000000;     /* hi-vis always carries black text */
+  --volt: var(--hivis);
+  --hatch: #d5dbd8;
+}
+
+/* Dark: for evenings and the projector. Same hi-vis, lifted greys. */
+.dark {
+  --chalk: #000000;
+  --paper: #15191c;
+  --ink: #ffffff;
+  --graphite: #a3acb1;
+  --rule: #2f363a;
+  --signal: #ff4d5e;
+
+  --primary-foreground: #000000;
+  --secondary: #23292d;
+  --muted: #23292d;
+  --accent: #23292d;
+  --input: #4a5358;
+  --hatch: #2f363a;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -71,13 +87,17 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-live: var(--live);
+  --color-live-foreground: var(--live-foreground);
+  --color-strong: var(--strong);
+  --color-signal: var(--signal);
+  --color-hivis: var(--hivis);
   --color-volt: var(--volt);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-display-face), var(--font-body), ui-sans-serif, sans-serif;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
@@ -86,17 +106,28 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
-    font-feature-settings: "ss01", "cv11";
+    font-variant-numeric: tabular-nums;
   }
   :focus-visible {
-    outline: 2px solid var(--ring);
+    outline: 3px solid var(--ring);
     outline-offset: 2px;
   }
 }
 
+/* Archivo across its width axis: narrow + heavy for numerals, normal for text. */
 @utility font-display {
   font-family: var(--font-display);
-  letter-spacing: 0.01em;
+  font-variation-settings: "wdth" 75;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+@utility font-score {
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 62;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 0.92;
 }
 
 @utility no-scrollbar {
@@ -106,46 +137,44 @@
   }
 }
 
-/* Pulsing LIVE dot */
-@keyframes live-pulse {
-  0% { box-shadow: 0 0 0 0 color-mix(in oklch, var(--live) 70%, transparent); }
-  70% { box-shadow: 0 0 0 8px transparent; }
-  100% { box-shadow: 0 0 0 0 transparent; }
-}
-.live-dot {
-  animation: live-pulse 1.6s infinite;
+/* Rows divided by rules instead of floating cards. Children supply bg-card. */
+@utility ruled {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border-block: 1px solid var(--border);
 }
 
-/* Score change: pop and flash */
-@keyframes score-pop {
-  0% { transform: scale(1); color: inherit; }
-  30% { transform: scale(1.35); color: var(--volt); }
-  100% { transform: scale(1); color: inherit; }
+/* Delayed plate */
+@utility hatch {
+  background-image: repeating-linear-gradient(-45deg, var(--hatch) 0 3px, transparent 3px 7px);
+}
+
+/* The only ambient motion: a score that just changed gets a hi-vis flash. */
+@keyframes score-flash {
+  0%, 35% { background: var(--hivis); color: #000; box-shadow: 0 0 0 4px var(--hivis); }
+  100% { background: transparent; box-shadow: 0 0 0 4px transparent; }
 }
 .score-pop {
-  animation: score-pop 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
-  display: inline-block;
+  animation: score-flash 0.7s ease-out;
+  border-radius: 2px;
 }
 
-@keyframes ticker {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+/* Scorer: the "recorded" banner flashes when a new event lands (answers the scorer's tap). */
+@keyframes recorded-flash {
+  0%, 30% { background: var(--hivis); color: #000; }
+  100% { background: var(--foreground); color: var(--background); }
 }
-.ticker-track {
-  animation: ticker 40s linear infinite;
-}
-.ticker-track:hover,
-.ticker-track:focus-within {
-  animation-play-state: paused;
-}
-
-/* sporty diagonal stripes for hero areas */
-.stripes {
-  background-image: repeating-linear-gradient(-45deg, color-mix(in oklch, var(--primary) 10%, transparent) 0 2px, transparent 2px 14px);
+.recorded-flash {
+  animation: recorded-flash 0.8s ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .live-dot, .score-pop, .ticker-track {
-    animation: none !important;
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
   }
+  .score-pop, .recorded-flash { animation: none !important; }
 }

@@ -52,7 +52,7 @@ export function ParticipantsTable({ rows, template }: { rows: Participant[]; tem
                   <TableCell className="text-right">{bestLift(d.deadlift) || "–"}</TableCell>
                 </>
               ) : null}
-              <TableCell className="text-right font-mono font-bold">{r.result_display ?? "–"}</TableCell>
+              <TableCell className="text-right font-score text-xl">{r.result_display ?? "–"}</TableCell>
             </TableRow>
           );
         })}

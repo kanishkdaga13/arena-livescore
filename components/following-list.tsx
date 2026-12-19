@@ -17,16 +17,16 @@ export function FollowingList() {
   if (list === null) return null;
   if (!list.length)
     return (
-      <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+      <p className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
         You aren&apos;t following anything yet. Tap <b>Follow</b> on a <Link className="text-primary underline" href="/colleges">college</Link>, <Link className="text-primary underline" href="/sports">sport</Link> or team page.
       </p>
     );
   return (
-    <ul className="divide-y rounded-xl border bg-card">
+    <ul className="divide-y rounded-md border bg-card">
       {list.map((f) => (
         <li key={`${f.type}-${f.id}`} className="flex items-center justify-between gap-3 p-3">
           <div>
-            <p className="text-xs uppercase text-muted-foreground">{f.type}</p>
+            <p className="text-xs text-muted-foreground">{f.type}</p>
             {f.type === "sport" ? <span className="font-semibold">{f.label}</span> : <Link href={`${HREF[f.type]}${f.id}`} className="font-semibold hover:underline">{f.label}</Link>}
           </div>
           <FollowButton target={f} size="sm" />

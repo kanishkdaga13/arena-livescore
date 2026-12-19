@@ -538,7 +538,7 @@ for (const [si, sport] of SPORTS.entries()) {
       for (let r = 1; r <= 4; r++) {
         for (let b = 0; b < ids.length / 2; b++) {
           const h = ids[b], a = ids[ids.length - 1 - b];
-          addMatch({ ...common, stage: "swiss", title: `Round ${r} · Table ${b + 1}`, round: r, home: h, away: a, timing: r <= 2 ? day(1, r * 2 + b) : earlierToday(r - 3 + b * 0.2), knockout: false });
+          addMatch({ ...common, stage: "swiss", title: `Round ${r}, table ${b + 1}`, round: r, home: h, away: a, timing: r <= 2 ? day(1, r * 2 + b) : earlierToday(r - 3 + b * 0.2), knockout: false });
         }
         ids.splice(1, 0, ids.pop()!);
       }
@@ -563,7 +563,7 @@ for (const [si, sport] of SPORTS.entries()) {
             else if (g === "A" && pi === 0) timing = live ? liveNow(cat.name === "Men" && sport.slug === "cricket" ? 70 : 35) : earlierToday(2);
             else if (g === "B" && pi === 0) timing = earlierToday(1);
             else timing = soon(g === "A" ? 0 : 2);
-            addMatch({ ...common, stage: "group", title: `Group ${g} · Match ${r * 2 + pi + 1}`, group: g, round: r + 1, home: gt[x], away: gt[y], timing, knockout: false });
+            addMatch({ ...common, stage: "group", title: `Group ${g}, match ${r * 2 + pi + 1}`, group: g, round: r + 1, home: gt[x], away: gt[y], timing, knockout: false });
           }));
       }
       semiTeams = [[null, null], [null, null]];

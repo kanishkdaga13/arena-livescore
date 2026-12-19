@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { festDays, getColleges, getMatches, getSettings, getSports, getVenues } from "@/lib/queries";
 import { FixtureFilters } from "@/components/fixture-filters";
-import { MatchCard } from "@/components/match-card";
+import { MatchList } from "@/components/match-card";
 import { Empty, PageShell, PageTitle } from "@/components/section";
 import { fmtDay, istDate } from "@/lib/format";
 import type { Match } from "@/lib/types";
@@ -36,7 +36,7 @@ export default async function FixturesPage({ searchParams }: PageProps<"/fixture
 
   return (
     <PageShell>
-      <PageTitle title="Fixtures" kicker="Schedule & results" />
+      <PageTitle title="Schedule and results" />
       <Suspense>
         <FixtureFilters
           sports={sports.map((s) => ({ value: s.slug, label: s.name }))}
@@ -50,16 +50,14 @@ export default async function FixturesPage({ searchParams }: PageProps<"/fixture
       {byDay.size === 0 ? <Empty>No fixtures match those filters.</Empty> : null}
       {[...byDay.entries()].map(([day, list]) => (
         <section key={day} aria-labelledby={`d-${day}`} className="mb-8">
-          <h2 id={`d-${day}`} className="sticky top-14 z-10 -mx-4 mb-3 bg-background/90 px-4 py-2 font-display text-xl font-extrabold uppercase backdrop-blur">
+          <h2 id={`d-${day}`} className="sticky top-14 z-10 -mx-4 mb-3 bg-background/90 px-4 py-2 font-display text-xl font-extrabold backdrop-blur">
             {(() => {
               const n = days.find((d) => d.date === day)?.n;
-              return `${n ? `Day ${n} · ` : ""}${fmtDay(`${day}T12:00:00+05:30`)}`;
+              return `${n ? `Day ${n}, ` : ""}${fmtDay(`${day}T12:00:00+05:30`)}`;
             })()}
             <span className="ml-2 text-sm font-semibold text-muted-foreground">{list.length} matches</span>
           </h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {list.map((m) => <MatchCard key={m.id} match={m} countdown />)}
-          </div>
+          <MatchList matches={list} countdown />
         </section>
       ))}
     </PageShell>

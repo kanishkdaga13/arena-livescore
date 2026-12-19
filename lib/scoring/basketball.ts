@@ -48,7 +48,7 @@ export const basketball: Engine<BasketballState> = {
     return {
       home: String(s.home),
       away: String(s.away),
-      detail: s.periods.map(([h, a], i) => `${i < 4 ? `Q${i + 1}` : `OT${i - 3}`} ${h}-${a}`).join(" · "),
+      detail: s.periods.map(([h, a], i) => `${i < 4 ? `Q${i + 1}` : `OT${i - 3}`} ${h}-${a}`).join(", "),
       homeSub: `Fouls ${s.fouls.home[q - 1] ?? 0}`,
       awaySub: `Fouls ${s.fouls.away[q - 1] ?? 0}`,
     };

@@ -9,22 +9,21 @@ const subscribe = (cb: () => void) => {
   return () => mo.disconnect();
 };
 
-/** Dark is the default. Persists to localStorage; an inline script in <head> applies it before paint. */
+/** Light (daylight) is the default; dark is for evenings. Persists to localStorage; an inline script in <head> applies it before paint. */
 export function ThemeToggle() {
-  const light = useBrowserValue(() => document.documentElement.classList.contains("light"), subscribe, false);
+  const dark = useBrowserValue(() => document.documentElement.classList.contains("dark"), subscribe, false);
   const toggle = () => {
-    const next = !light;
-    document.documentElement.classList.toggle("light", next);
-    document.documentElement.classList.toggle("dark", !next);
+    const next = !dark;
+    document.documentElement.classList.toggle("dark", next);
     try {
-      localStorage.setItem("arena-theme", next ? "light" : "dark");
+      localStorage.setItem("arena-theme", next ? "dark" : "light");
     } catch {}
   };
   return (
-    <Button variant="ghost" size="icon" onClick={toggle} aria-label={light ? "Switch to dark mode" : "Switch to light mode"} aria-pressed={light}>
-      {light ? <Moon /> : <Sun />}
+    <Button variant="ghost" size="icon" onClick={toggle} aria-label={dark ? "Switch to daylight mode" : "Switch to dark mode"} aria-pressed={dark}>
+      {dark ? <Sun /> : <Moon />}
     </Button>
   );
 }
 
-export const themeScript = `try{var t=localStorage.getItem('arena-theme');var l=t==='light';document.documentElement.classList.add(l?'light':'dark')}catch(e){document.documentElement.classList.add('dark')}`;
+export const themeScript = `try{if(localStorage.getItem('arena-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}`;

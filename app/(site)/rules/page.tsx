@@ -13,7 +13,7 @@ export default async function RulesPage() {
   const [sports, settings] = await Promise.all([getSports(), getSettings()]);
   return (
     <PageShell className="max-w-4xl">
-      <PageTitle title="Rules" kicker="Rulebook">
+      <PageTitle title="Rules">
         {settings?.rulebook_url ? (
           <Button asChild>
             <a href={settings.rulebook_url} target="_blank" rel="noopener noreferrer"><FileText />Download full rulebook</a>
@@ -22,8 +22,8 @@ export default async function RulesPage() {
       </PageTitle>
       <div className="space-y-2">
         {sports.map((s) => (
-          <details key={s.id} id={s.slug} className="group rounded-xl border bg-card open:border-primary/50">
-            <summary className="flex cursor-pointer list-none items-center gap-3 p-4 font-display text-xl font-bold uppercase">
+          <details key={s.id} id={s.slug} className="group rounded-md border bg-card open:border-strong">
+            <summary className="flex cursor-pointer list-none items-center gap-3 p-4 font-display text-xl font-bold">
               <SportIcon icon={s.icon} color={s.color} className="size-5" />
               {s.name}
               <span aria-hidden className="ml-auto text-muted-foreground transition-transform group-open:rotate-45">+</span>

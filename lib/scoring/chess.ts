@@ -32,7 +32,7 @@ export const chess: Engine<ChessState> = {
     return {
       home: fmt(h),
       away: fmt(a),
-      detail: s.boards.map((b, i) => `B${i + 1} ${b.result ?? "…"}`).join(" · "),
+      detail: s.boards.map((b, i) => `B${i + 1} ${b.result ?? "…"}`).join(", "),
     };
   },
 

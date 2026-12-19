@@ -16,3 +16,14 @@ export function Countdown({ to, className }: { to: string; className?: string })
     </span>
   );
 }
+
+/** Board-style "in 7 min" / "in 2 h 5 min", updated every second but only changes per minute. */
+export function MinutesUntil({ to, className }: { to: string; className?: string }) {
+  const now = useNow();
+  if (now == null) return <span className={className}>&nbsp;</span>;
+  const min = Math.ceil((Date.parse(to) - now) / 60_000);
+  if (min <= 0) return <span className={className}>Starting</span>;
+  const h = Math.floor(min / 60);
+  const text = h ? `in ${h} h${min % 60 ? ` ${min % 60} min` : ""}` : `in ${min} min`;
+  return <span className={className}>{text}</span>;
+}

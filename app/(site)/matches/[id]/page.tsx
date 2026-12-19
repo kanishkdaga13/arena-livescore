@@ -18,7 +18,7 @@ export async function generateStaticParams() {
 
 const titleOf = (m: Match) =>
   m.home || m.away
-    ? `${m.home?.name ?? "TBD"} vs ${m.away?.name ?? "TBD"}`
+    ? `${m.home?.name ?? "To be decided"} v ${m.away?.name ?? "to be decided"}`
     : `${m.category?.name} ${m.title ?? STAGE_LABEL[m.stage]}`;
 
 export async function generateMetadata({ params }: PageProps<"/matches/[id]">): Promise<Metadata> {
@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: PageProps<"/matches/[id]">): 
   const score = m.score?.display ? ` ${m.score.display.home}–${m.score.display.away}` : "";
   return {
     title: titleOf(m),
-    description: `${m.category?.sport.name} · ${m.category?.name}.${score}${m.result_summary ? ` ${m.result_summary}` : ""}`,
+    description: `${m.category?.sport.name}, ${m.category?.name}.${score}${m.result_summary ? ` ${m.result_summary}` : ""}`,
   };
 }
 
@@ -43,15 +43,18 @@ export default async function MatchPage({ params }: PageProps<"/matches/[id]">) 
     getPolls({ matchId: id }),
     getMedia({ match: id }),
   ]);
-  const shareText = `${m.category?.sport.name}: ${titleOf(m)}${m.score?.display ? ` ${m.score.display.home}–${m.score.display.away}` : ""} · Arena`;
+  const shareText = `${m.category?.sport.name}: ${titleOf(m)}${m.score?.display ? ` ${m.score.display.home}–${m.score.display.away}` : ""} (Arena)`;
 
   return (
-    <LiveMatch match={m} events={events} participants={participants} squads={squads}>
-      <div className="my-6 flex justify-end">
-        <ShareButton title={titleOf(m)} text={shareText} path={`/matches/${m.id}`} />
-      </div>
+    <LiveMatch
+      match={m}
+      events={events}
+      participants={participants}
+      squads={squads}
+      actions={<ShareButton title={titleOf(m)} text={shareText} path={`/matches/${m.id}`} />}
+    >
       {polls.length ? (
-        <div className="mb-6 grid gap-3 sm:grid-cols-2">
+        <div className="my-6 grid gap-3 sm:grid-cols-2">
           {polls.map((p) => <PollCard key={p.id} poll={p} />)}
         </div>
       ) : null}

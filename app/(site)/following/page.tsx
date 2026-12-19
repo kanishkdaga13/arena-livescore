@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "My alerts" };
 export default function FollowingPage() {
   return (
     <PageShell className="max-w-2xl">
-      <PageTitle title="My alerts" kicker="Push notifications" />
+      <PageTitle title="My alerts" />
       <p className="mb-4 text-sm text-muted-foreground">
         Follow a college, sport or team and we&apos;ll alert you when its matches start, at key moments (goals, wickets, sets) and at the final result.
       </p>

@@ -24,12 +24,12 @@ export default async function PostPage({ params }: PageProps<"/news/[id]">) {
   return (
     <PageShell className="max-w-3xl">
       <article>
-        <p className="text-xs font-bold uppercase tracking-widest text-primary">{post.kind}</p>
+        <p className="text-xs font-bold text-primary">{post.kind}</p>
         <h1 className="mt-2 font-display text-4xl font-black leading-tight sm:text-5xl">{post.title}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{fmtDateTime(post.published_at)}</p>
         {post.cover_url ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={post.cover_url} alt="" className="mt-5 w-full rounded-xl" />
+          <img src={post.cover_url} alt="" className="mt-5 w-full rounded-md" />
         ) : null}
         <SimpleMarkdown text={post.body} className="mt-4 text-lg" />
         <div className="mt-6">

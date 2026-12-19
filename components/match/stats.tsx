@@ -47,11 +47,56 @@ function CricketCard({ s, names }: { s: CricketState; names: Names }) {
   );
 }
 
+/** One delivery as a chip: wickets in signal red, boundaries in ink. */
+export const ballClass = (b: string) =>
+  cn(
+    "grid h-8 min-w-8 place-items-center rounded-full border border-strong/40 px-1 text-sm font-bold tabular-nums",
+    b.startsWith("W") && b.length === 1 && "border-signal bg-signal text-white",
+    b === "4" && "border-2 border-strong",
+    b === "6" && "border-strong bg-foreground text-background",
+  );
+
+/** Live cricket panel: this over, the batters at the crease and the bowler. */
+export function CricketNow({ state, names }: { state: unknown; names: Names }) {
+  const s = state as CricketState | undefined;
+  const inn = s?.innings?.[s.innings.length - 1];
+  if (!inn || inn.closed) return null;
+  const at = [inn.striker, inn.nonStriker].filter(Boolean) as string[];
+  const bw = inn.bowler ? inn.bowlers[inn.bowler] : null;
+  return (
+    <dl className="grid grid-cols-[5.5rem_1fr] items-center gap-x-3 gap-y-2.5 border-b bg-card px-4 py-3 text-[15px]">
+      <dt className="font-semibold text-muted-foreground">This over</dt>
+      <dd className="flex flex-wrap gap-1.5" aria-label={`This over: ${inn.thisOver.join(", ") || "no balls yet"}`}>
+        {inn.thisOver.length ? inn.thisOver.map((b, i) => <span key={i} className={ballClass(b)}>{b === "0" ? "·" : b}</span>) : <span className="text-muted-foreground">New over</span>}
+      </dd>
+      <dt className="font-semibold text-muted-foreground">Batting</dt>
+      <dd className="space-y-0.5">
+        {at.map((id) => {
+          const b = inn.batters[id];
+          return (
+            <p key={id}>
+              <span className="font-semibold">{names.player(id)}</span> {b?.runs ?? 0} ({b?.balls ?? 0}){id === inn.striker ? <span aria-label=" on strike">*</span> : null}
+            </p>
+          );
+        })}
+      </dd>
+      {bw && inn.bowler ? (
+        <>
+          <dt className="font-semibold text-muted-foreground">Bowling</dt>
+          <dd>
+            <span className="font-semibold">{names.player(inn.bowler)}</span> {overs(bw.balls)}-{bw.maidens}-{bw.runs}-{bw.wickets}
+          </dd>
+        </>
+      ) : null}
+    </dl>
+  );
+}
+
 function InningsCard({ inn, n, names }: { inn: Innings; n: number; names: Names }) {
   const team = inn.batting === "home" ? names.home : names.away;
   const extras = inn.extras.wd + inn.extras.nb + inn.extras.b + inn.extras.lb;
   return (
-    <section aria-label={`Innings ${n}: ${team}`} className="rounded-xl border bg-card">
+    <section aria-label={`Innings ${n}: ${team}`} className="rounded-md border bg-card">
       <header className="flex items-baseline justify-between border-b px-3 py-2">
         <h3 className="font-display text-lg font-bold">{team}</h3>
         <p className="font-display text-xl font-black tabular-nums">
@@ -60,9 +105,9 @@ function InningsCard({ inn, n, names }: { inn: Innings; n: number; names: Names 
       </header>
       {inn.thisOver.length && !inn.closed ? (
         <div className="flex flex-wrap items-center gap-1.5 border-b px-3 py-2" aria-label="This over">
-          <span className="mr-1 text-xs font-semibold uppercase text-muted-foreground">This over</span>
+          <span className="mr-1 text-xs font-semibold text-muted-foreground">This over</span>
           {inn.thisOver.map((b, i) => (
-            <span key={i} className={cn("grid h-7 min-w-7 place-items-center rounded-full border px-1 text-xs font-bold", b === "W" && "border-live bg-live text-white", b === "4" && "border-primary text-primary", b === "6" && "bg-primary text-primary-foreground")}>
+            <span key={i} className={ballClass(b)}>
               {b}
             </span>
           ))}
@@ -87,7 +132,7 @@ function InningsCard({ inn, n, names }: { inn: Innings; n: number; names: Names 
             return (
               <TableRow key={id}>
                 <TableCell>
-                  <span className={cn("font-semibold", atCrease && "text-primary")}>
+                  <span className={cn("font-semibold", atCrease && "underline decoration-2 underline-offset-4")}>
                     {names.player(id)}
                     {onStrike ? " *" : ""}
                   </span>
@@ -123,7 +168,7 @@ function InningsCard({ inn, n, names }: { inn: Innings; n: number; names: Names 
             const b = inn.bowlers[id];
             return (
               <TableRow key={id}>
-                <TableCell className={cn("font-semibold", id === inn.bowler && "text-primary")}>{names.player(id)}</TableCell>
+                <TableCell className={cn("font-semibold", id === inn.bowler && "underline decoration-2 underline-offset-4")}>{names.player(id)}</TableCell>
                 <TableCell className="text-right">{overs(b.balls)}</TableCell>
                 <TableCell className="text-right">{b.maidens}</TableCell>
                 <TableCell className="text-right">{b.runs}</TableCell>
@@ -142,7 +187,7 @@ function TwoCol({ names, home, away }: { names: Names; home: React.ReactNode; aw
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       {[["home", home], ["away", away]].map(([side, node]) => (
-        <div key={side as string} className="rounded-xl border bg-card p-3">
+        <div key={side as string} className="rounded-md border bg-card p-3">
           <h3 className="mb-2 font-display text-lg font-bold">{side === "home" ? names.home : names.away}</h3>
           {node as React.ReactNode}
         </div>
@@ -156,13 +201,13 @@ function GoalsStats({ s, names }: { s: GoalsState; names: Names }) {
     <ul className="space-y-1 text-sm">
       {s.goals.filter((g) => g.side === side).map((g, i) => (
         <li key={`g${i}`}>
-          ⚽ {names.player(g.player_id) || "Goal"} {g.minute ? <span className="text-muted-foreground">{g.minute}&apos;</span> : null}
+          {names.player(g.player_id) || "Goal"} {g.minute ? <span className="text-muted-foreground">{g.minute}&apos;</span> : null}
           {g.kind === "penalty" ? " (pen)" : g.kind === "own_goal" ? " (OG)" : ""}
         </li>
       ))}
       {s.cards.filter((c) => c.side === side).map((c, i) => (
         <li key={`c${i}`} className="flex items-center gap-2">
-          <span aria-label={`${c.color} card`} className={cn("inline-block h-3.5 w-2.5 rounded-sm", c.color === "red" ? "bg-red-600" : c.color === "green" ? "bg-green-600" : "bg-yellow-400")} />
+          <span aria-label={`${c.color} card`} className={cn("inline-block h-3.5 w-2.5 rounded-sm ring-1 ring-strong/40", c.color === "red" ? "bg-signal" : c.color === "green" ? "bg-green-600" : "bg-hivis")} />
           {names.player(c.player_id) || "Card"} {c.minute ? <span className="text-muted-foreground">{c.minute}&apos;</span> : null}
         </li>
       ))}
@@ -173,13 +218,13 @@ function GoalsStats({ s, names }: { s: GoalsState; names: Names }) {
     <div className="space-y-3">
       <TwoCol names={names} home={list("home")} away={list("away")} />
       {s.shootout ? (
-        <div className="rounded-xl border bg-card p-3 text-sm">
+        <div className="rounded-md border bg-card p-3 text-sm">
           <h3 className="mb-2 font-display text-lg font-bold">Penalty shoot-out</h3>
           {(["home", "away"] as const).map((side) => (
             <p key={side} className="flex items-center gap-2">
               <span className="w-28 truncate font-semibold">{side === "home" ? names.home : names.away}</span>
               {s.shootout![side].map((k, i) => (
-                <span key={i} aria-label={k ? "scored" : "missed"} className={cn("size-4 rounded-full", k ? "bg-emerald-500" : "bg-red-500")} />
+                <span key={i} aria-label={k ? "scored" : "missed"} className={cn("size-4 rounded-full border-2 border-strong", k ? "bg-foreground" : "bg-transparent")} />
               ))}
             </p>
           ))}
@@ -283,8 +328,8 @@ function SetsTable({ sets, names, unit }: { sets: [number, number][]; names: Nam
         {sets.map(([h, a], i) => (
           <TableRow key={i}>
             <TableCell>{unit} {i + 1}</TableCell>
-            <TableCell className={cn("text-right", h > a && "font-black text-primary")}>{h}</TableCell>
-            <TableCell className={cn("text-right", a > h && "font-black text-primary")}>{a}</TableCell>
+            <TableCell className={cn("text-right", h > a && "font-black")}>{h}</TableCell>
+            <TableCell className={cn("text-right", a > h && "font-black")}>{a}</TableCell>
           </TableRow>
         ))}
       </TableBody>

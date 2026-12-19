@@ -13,6 +13,9 @@ export interface KabaddiState {
 
 const empty = () => Object.fromEntries(KINDS.map((k) => [k, 0])) as Record<KabaddiKind, number>;
 
+const kSub = (x: { raid: number; bonus: number; tackle: number; all_out: number }) =>
+  `${x.raid + x.bonus} raid, ${x.tackle} tackle${x.all_out ? `, ${x.all_out / 2} all-out` : ""}`;
+
 export const kabaddi: Engine<KabaddiState> = {
   init: () => ({ home: 0, away: 0, breakdown: { home: empty(), away: empty() }, halves: [[0, 0]], players: {} }),
 
@@ -39,8 +42,8 @@ export const kabaddi: Engine<KabaddiState> = {
     return {
       home: String(s.home),
       away: String(s.away),
-      homeSub: `R ${b.home.raid + b.home.bonus} · T ${b.home.tackle} · AO ${b.home.all_out}`,
-      awaySub: `R ${b.away.raid + b.away.bonus} · T ${b.away.tackle} · AO ${b.away.all_out}`,
+      homeSub: kSub(b.home),
+      awaySub: kSub(b.away),
     };
   },
 

@@ -64,7 +64,7 @@ export default async function SportsAdmin() {
       </div>
       <div className="space-y-3">
         {mine.map((s) => (
-          <details key={s.id} className="rounded-xl border bg-card p-3">
+          <details key={s.id} className="rounded-md border bg-card p-3">
             <summary className="flex cursor-pointer items-center gap-2 font-semibold">
               <SportIcon icon={s.icon} color={s.color} />
               {s.name}

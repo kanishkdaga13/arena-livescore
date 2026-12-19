@@ -10,7 +10,7 @@ export default function LoginPage() {
     <main className="grid min-h-dvh place-items-center p-6">
       <div className="w-full max-w-sm">
         <ArenaLogo className="mb-6 text-3xl" />
-        <h1 className="font-display text-3xl font-black uppercase">Staff sign in</h1>
+        <h1 className="font-display text-3xl font-black">Staff sign in</h1>
         <p className="mb-6 text-sm text-muted-foreground">For admins, sport coordinators and scorers.</p>
         <Suspense>
           <LoginForm />

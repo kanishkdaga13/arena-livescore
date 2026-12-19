@@ -82,7 +82,7 @@ export const goals: Engine<GoalsState> = {
     switch (ev.type) {
       case "goal": {
         const kind = ev.payload?.kind === "penalty" ? " (pen)" : ev.payload?.kind === "own_goal" ? " (OG)" : "";
-        return { text: `GOAL! ${who ? `${who}, ` : ""}${team}${kind}. ${s.home}–${s.away}`, isKey: true };
+        return { text: `Goal, ${who ? `${who}, ` : ""}${team}${kind}. ${s.home}–${s.away}`, isKey: true };
       }
       case "card": {
         const color = String(ev.payload?.color ?? "yellow");

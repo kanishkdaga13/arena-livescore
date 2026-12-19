@@ -30,17 +30,16 @@ export const SPORT_ICONS: Record<string, LucideIcon> = {
   trophy: Trophy,
 };
 
-export function SportIcon({ icon, color, className, label }: { icon: string; color?: string; className?: string; label?: string }) {
+/** Sports are told apart by icon and name, in ink. Sport colours stay out of the UI so they never clash with college colours. */
+export function SportIcon({ icon, className, label }: { icon: string; color?: string; className?: string; label?: string }) {
   const Icon = SPORT_ICONS[icon] ?? Trophy;
-  return <Icon aria-hidden={label ? undefined : true} aria-label={label} className={cn("size-4 shrink-0", className)} style={color ? { color } : undefined} />;
+  return <Icon aria-hidden={label ? undefined : true} aria-label={label} className={cn("size-4 shrink-0", className)} />;
 }
 
-export function SportChip({ sport, className }: { sport: { name: string; icon: string; color: string }; className?: string }) {
+export function SportChip({ sport, className }: { sport: { name: string; icon: string; color?: string }; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide", className)}>
-      <span className="grid size-5 place-items-center rounded-md" style={{ background: `${sport.color}26` }}>
-        <SportIcon icon={sport.icon} color={sport.color} className="size-3.5" />
-      </span>
+    <span className={cn("inline-flex items-center gap-1.5 text-sm font-semibold", className)}>
+      <SportIcon icon={sport.icon} className="size-4" />
       {sport.name}
     </span>
   );

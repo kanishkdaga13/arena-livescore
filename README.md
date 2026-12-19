@@ -31,7 +31,7 @@ It is a mobile-first PWA built with Next.js (App Router), TypeScript, Tailwind a
 - **Polls and MVP voting.** One vote per device, enforced in the database.
 - **Search** across teams, players, colleges, sports and news.
 - **Big-screen mode** at `/bigscreen` for projectors: it auto-rotates live scores, results and the leaderboard.
-- **Offline and weak wifi.** Pages fall back to the last cached copy and static assets are cache-first. Lists send only what cards need. Dark theme with a light-mode toggle, and reduced-motion support.
+- **Offline and weak wifi.** Pages fall back to the last cached copy and static assets are cache-first. Lists send only what cards need. A high-contrast daylight theme for reading in direct sun, a dark mode for evenings, and reduced-motion support. See the design plan notes in `app/globals.css`.
 
 **Admin** (`/admin`)
 - **Roles.** **Super admin** (everything), **Sport coordinator** (their sport's fixtures, teams and scorers) and **Scorer** (only the matches assigned to them). These rules are enforced by row-level security in the database, not just the UI.

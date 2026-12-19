@@ -19,14 +19,11 @@ export function Bracket({ matches }: { matches: Match[] }) {
       <ol className="flex min-w-max gap-6" aria-label="Knockout bracket">
         {rounds.map((r) => (
           <li key={r.stage} className="flex w-60 flex-col">
-            <h4 className="mb-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">{STAGE_LABEL[r.stage]}</h4>
+            <h4 className="mb-2 text-sm font-semibold text-muted-foreground">{STAGE_LABEL[r.stage]}</h4>
             <ul className="flex flex-1 flex-col justify-around gap-3">
               {r.list.map((m) => <BracketMatch key={m.id} match={m} />)}
               {r.stage === "final" && third ? (
-                <li className="mt-6 list-none">
-                  <h4 className="mb-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">Bronze medal</h4>
-                  <BracketMatch match={third} />
-                </li>
+                <BracketMatch match={third} label="Bronze medal match" />
               ) : null}
             </ul>
           </li>
@@ -36,7 +33,7 @@ export function Bracket({ matches }: { matches: Match[] }) {
   );
 }
 
-function BracketMatch({ match }: { match: Match }) {
+function BracketMatch({ match, label }: { match: Match; label?: string }) {
   const m = useLiveMatch(match);
   const d = m.score?.display;
   const done = m.status === "completed" || m.status === "walkover";
@@ -44,16 +41,17 @@ function BracketMatch({ match }: { match: Match }) {
     const t = side === "home" ? m.home : m.away;
     const won = done && t && m.winner_team_id === t.id;
     return (
-      <div className={cn("flex items-center gap-2 px-2.5 py-1.5", done && !won && "opacity-55")}>
+      <div className={cn("flex items-center gap-2 px-2.5 py-1.5", done && !won && "text-muted-foreground")}>
         <TeamBadge college={t?.college} size="sm" />
-        <span className={cn("flex-1 truncate text-sm", won ? "font-black" : "font-medium")}>{t?.name ?? "TBD"}</span>
-        <span className="font-display font-black tabular-nums">{m.status !== "scheduled" ? (d?.[side] ?? (side === "home" ? m.home_score : m.away_score)) : ""}</span>
+        <span className={cn("flex-1 truncate text-[15px]", won ? "font-bold" : "font-medium")}>{t?.name ?? "To be decided"}</span>
+        <span className="font-score text-xl">{m.status !== "scheduled" ? (d?.[side] ?? (side === "home" ? m.home_score : m.away_score)) : ""}</span>
       </div>
     );
   };
   return (
-    <li className="list-none">
-      <Link href={`/matches/${m.id}`} className={cn("block divide-y overflow-hidden rounded-lg border bg-card hover:border-primary/60", m.status === "live" && "border-live/60")}>
+    <li className={cn("list-none", label && "mt-6")}>
+      {label ? <h4 className="mb-2 text-sm font-semibold text-muted-foreground">{label}</h4> : null}
+      <Link href={`/matches/${m.id}`} className={cn("block divide-y overflow-hidden rounded-md border bg-card hover:border-strong", m.status === "live" && "border-strong")}>
         {m.status === "live" ? <div className="px-2.5 py-1"><LiveBadge /></div> : null}
         {line("home")}
         {line("away")}

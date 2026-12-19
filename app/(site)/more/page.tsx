@@ -25,7 +25,7 @@ export default function MorePage() {
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {LINKS.map(({ href, label, icon: Icon }) => (
           <li key={href}>
-            <Link href={href} className="flex h-24 flex-col justify-between rounded-xl border bg-card p-4 font-semibold hover:border-primary/60">
+            <Link href={href} className="flex h-24 flex-col justify-between rounded-md border bg-card p-4 font-semibold hover:border-strong">
               <Icon className="size-6 text-primary" aria-hidden />
               {label}
             </Link>

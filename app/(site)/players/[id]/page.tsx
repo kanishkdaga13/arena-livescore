@@ -36,15 +36,15 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
       <div className="mb-6 flex items-center gap-4">
         <TeamBadge college={player.college} size="xl" />
         <div>
-          <h1 className="font-display text-4xl font-black uppercase leading-none">{player.full_name}</h1>
+          <h1 className="font-display text-4xl font-black leading-none">{player.full_name}</h1>
           <Link href={`/colleges/${player.college.id}`} className="text-muted-foreground hover:underline">{player.college.name}</Link>
         </div>
       </div>
       {stats.length ? (
         <dl className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {stats.map(([k, v]) => (
-            <div key={k as string} className="rounded-xl border bg-card p-3">
-              <dt className="text-xs font-semibold uppercase text-muted-foreground">{k}</dt>
+            <div key={k as string} className="rounded-md border bg-card p-3">
+              <dt className="text-xs font-semibold text-muted-foreground">{k}</dt>
               <dd className="font-display text-3xl font-black">{v}</dd>
             </div>
           ))}
@@ -54,7 +54,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
         <ul className="grid gap-2 sm:grid-cols-2">
           {teams.map((t) => (
             <li key={t.team.id}>
-              <Link href={`/teams/${t.team.id}`} className="flex items-center justify-between gap-2 rounded-lg border bg-card p-3 hover:border-primary/60">
+              <Link href={`/teams/${t.team.id}`} className="flex items-center justify-between gap-2 rounded-lg border bg-card p-3 hover:border-strong">
                 <SportChip sport={t.team.category.sport} />
                 <span className="text-sm">{t.team.category.name}{t.is_captain ? " · Captain" : ""}{t.jersey_no ? ` · #${t.jersey_no}` : ""}</span>
               </Link>

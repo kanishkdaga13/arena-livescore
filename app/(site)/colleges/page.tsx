@@ -11,13 +11,13 @@ export default async function CollegesPage() {
   const [colleges, board] = await Promise.all([getColleges(), getLeaderboard()]);
   return (
     <PageShell>
-      <PageTitle title="Colleges" kicker={`${colleges.length} participating`} />
+      <PageTitle title="Colleges" kicker={`${colleges.length} colleges taking part`} />
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {colleges.map((c) => {
           const b = board.find((r) => r.college_id === c.id);
           return (
             <li key={c.id}>
-              <Link href={`/colleges/${c.id}`} className="flex items-center gap-3 rounded-xl border bg-card p-3 hover:border-primary/60">
+              <Link href={`/colleges/${c.id}`} className="flex items-center gap-3 rounded-md border bg-card p-3 hover:border-strong">
                 <TeamBadge college={c} size="lg" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{c.name}</p>

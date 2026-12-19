@@ -10,8 +10,8 @@ export function PageTitle({ title, kicker, children }: { title: string; kicker?:
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        {kicker ? <div className="mb-1 text-xs font-bold uppercase tracking-widest text-primary">{kicker}</div> : null}
-        <h1 className="font-display text-4xl font-black uppercase italic leading-none tracking-tight sm:text-5xl">{title}</h1>
+        <h1 className="font-display text-[28px] leading-8 sm:text-4xl">{title}</h1>
+        {kicker ? <p className="mt-1 text-[15px] text-muted-foreground">{kicker}</p> : null}
       </div>
       {children}
     </div>
@@ -23,11 +23,11 @@ export function Section({ title, href, linkLabel = "See all", children, classNam
   return (
     <section aria-labelledby={headingId} className={cn("mb-8", className)}>
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 id={headingId} className="flex items-center gap-2 font-display text-2xl font-extrabold uppercase tracking-tight">
+        <h2 id={headingId} className="flex items-center gap-2 font-display text-xl leading-6">
           {title}
         </h2>
         {href ? (
-          <Link href={href} className="inline-flex items-center text-sm font-semibold text-primary hover:underline">
+          <Link href={href} className="inline-flex min-h-10 items-center text-sm font-semibold underline decoration-2 underline-offset-4 hover:decoration-4">
             {linkLabel}
             <ChevronRight className="size-4" aria-hidden />
           </Link>
@@ -39,5 +39,5 @@ export function Section({ title, href, linkLabel = "See all", children, classNam
 }
 
 export function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{children}</p>;
+  return <p className="border-y border-dashed border-strong/50 bg-card px-4 py-5 text-[15px] text-muted-foreground">{children}</p>;
 }

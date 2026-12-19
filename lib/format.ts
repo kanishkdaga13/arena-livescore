@@ -51,3 +51,11 @@ export const STATUS_LABEL: Record<string, string> = {
   cancelled: "Cancelled",
   walkover: "Walkover",
 };
+
+/** "Today", "Tomorrow" or a short date, in IST. */
+export const dayWord = (iso: string, now = new Date()) => {
+  const d = istDate(iso);
+  if (d === istDate(now)) return "Today";
+  if (d === istDate(new Date(now.getTime() + 86_400_000))) return "Tomorrow";
+  return fmtDay(iso);
+};

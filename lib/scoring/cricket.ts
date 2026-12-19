@@ -265,12 +265,12 @@ export const cricket: Engine<CricketState> = {
       const wk = p.wicket as { kind?: string } | undefined;
       const score = `${inn.runs}/${inn.wickets}`;
       if (wk) {
-        return { text: `WICKET! ${String(wk.kind ?? "out").replace("_", " ")}. ${sideName(inn.batting, ctx)} ${score}`, isKey: true };
+        return { text: `Wicket, ${String(wk.kind ?? "out").replace("_", " ")}. ${sideName(inn.batting, ctx)} ${score}`, isKey: true };
       }
       if (extra === "wd") return { text: `Wide${runs ? ` +${runs}` : ""}. ${score}`, isKey: false };
       if (extra === "nb") return { text: `No ball${runs ? `, ${runs} off the bat` : ""}. ${score}`, isKey: false };
-      if (runs === 6) return { text: `SIX! ${score}`, isKey: true };
-      if (runs === 4) return { text: `FOUR! ${score}`, isKey: false };
+      if (runs === 6) return { text: `Six. ${score}`, isKey: true };
+      if (runs === 4) return { text: `Four. ${score}`, isKey: false };
       return null;
     }
     if (ev.type === "end_innings" || (ev.type === "ball" && inn.balls === 0 && s.innings.length === 2)) {

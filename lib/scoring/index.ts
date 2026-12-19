@@ -61,6 +61,8 @@ export function replay(template: ScoringTemplate, config: TemplateConfig, events
 }
 
 /** Describe an event for the play-by-play feed, given the state *after* the event. */
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
 export function describeEvent(
   template: ScoringTemplate,
   ev: ScoreEvent,
@@ -72,7 +74,7 @@ export function describeEvent(
     case "note":
       return { text: String(p.text ?? ""), isKey: Boolean(p.key) };
     case "period_start":
-      return { text: `${periodName(template, ev.period ?? 1)} under way`, isKey: (ev.period ?? 1) === 1 };
+      return { text: cap(`${periodName(template, ev.period ?? 1)} under way`), isKey: (ev.period ?? 1) === 1 };
     case "period_end":
       return { text: `End of ${periodName(template, ev.period ?? 1)}`, isKey: false };
     case "status":
@@ -87,5 +89,6 @@ export function periodName(template: ScoringTemplate, n: number) {
   if (template === "basketball") return n <= 4 ? `Q${n}` : `OT${n - 4}`;
   if (template === "goals" || template === "kabaddi" || template === "points") return n === 1 ? "first half" : n === 2 ? "second half" : `extra time ${n - 2}`;
   if (template === "cricket") return `innings ${n}`;
+  if (template === "sets" || template === "tennis") return `set ${n}`;
   return `period ${n}`;
 }

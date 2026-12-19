@@ -10,7 +10,7 @@ export default async function PollsPage() {
   const polls = await getPolls();
   return (
     <PageShell>
-      <PageTitle title="Polls" kicker="Who wins? Who's MVP?" />
+      <PageTitle title="Polls" />
       {polls.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{polls.map((p) => <PollCard key={p.id} poll={p} />)}</div> : <Empty>No polls right now.</Empty>}
     </PageShell>
   );

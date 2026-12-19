@@ -6,7 +6,7 @@ import { getCategoryMatches, getPlacements, getSport, getStandings, getTopPerfor
 import { SportIcon } from "@/components/sport-icon";
 import { StandingsTable } from "@/components/standings-table";
 import { Bracket } from "@/components/bracket";
-import { MatchCard } from "@/components/match-card";
+import { MatchList } from "@/components/match-card";
 import { SimpleMarkdown } from "@/components/markdown";
 import { FollowButton } from "@/components/follow-button";
 import { TeamBadge } from "@/components/team-badge";
@@ -49,13 +49,13 @@ export default async function SportPage({ params, searchParams }: PageProps<"/sp
 
   return (
     <>
-      <section className="border-b" style={{ background: `linear-gradient(135deg, ${sport.color}33, transparent 60%)` }}>
+      <section className="border-b border-strong bg-card">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-6">
-          <span className="grid size-16 place-items-center rounded-2xl" style={{ background: `${sport.color}33` }}>
+          <span className="grid size-16 place-items-center rounded-md border">
             <SportIcon icon={sport.icon} color={sport.color} className="size-9" />
           </span>
           <div className="flex-1">
-            <h1 className="font-display text-5xl font-black uppercase italic leading-none">{sport.name}</h1>
+            <h1 className="font-display text-[28px] leading-8 sm:text-4xl">{sport.name}</h1>
             <p className="text-sm text-muted-foreground">{sport.categories.length} categories</p>
           </div>
           <FollowButton target={{ type: "sport", id: sport.id, label: sport.name }} />
@@ -81,12 +81,12 @@ export default async function SportPage({ params, searchParams }: PageProps<"/sp
       <PageShell>
         {placements.length ? (
           <Section title="Podium">
-            <ol className="grid gap-3 sm:grid-cols-3">
+            <ol className="ruled -mx-4 sm:mx-0 sm:border-x">
               {placements.map((p) => (
-                <li key={p.team.id} className={cn("flex items-center gap-3 rounded-xl border bg-card p-3", p.position === 1 && "border-[#f5c542]/60 bg-[#f5c542]/10")}>
-                  <span className="font-display text-3xl font-black">{["", "🥇", "🥈", "🥉"][p.position]}</span>
+                <li key={p.team.id} className="flex min-h-14 items-center gap-3 bg-card px-4">
+                  <span className={cn("w-16 text-[15px] font-bold", p.position === 1 && "font-score text-2xl")}>{["", "Gold", "Silver", "Bronze"][p.position]}</span>
                   <TeamBadge college={p.team.college} />
-                  <Link href={`/teams/${p.team.id}`} className="font-semibold hover:underline">{p.team.name}</Link>
+                  <Link href={`/teams/${p.team.id}`} className="text-[17px] font-semibold hover:underline">{p.team.name}</Link>
                 </li>
               ))}
             </ol>
@@ -118,19 +118,15 @@ export default async function SportPage({ params, searchParams }: PageProps<"/sp
         ) : null}
 
         {heats.length ? (
-          <Section title="Heats & finals">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {heats.map((m) => <MatchCard key={m.id} match={m} countdown />)}
-            </div>
+          <Section title="Heats and finals">
+            <MatchList matches={heats} countdown />
           </Section>
         ) : null}
 
         <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
-          <Section title="Fixtures & results">
+          <Section title="Fixtures and results">
             {matches.length ? (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {matches.filter((m) => !heats.includes(m)).map((m) => <MatchCard key={m.id} match={m} countdown />)}
-              </div>
+              <MatchList matches={matches.filter((m) => !heats.includes(m))} countdown />
             ) : (
               <Empty>No fixtures yet.</Empty>
             )}
@@ -138,20 +134,20 @@ export default async function SportPage({ params, searchParams }: PageProps<"/sp
           <aside>
             {top.length ? (
               <Section title="Top performers">
-                <ol className="divide-y rounded-xl border bg-card">
+                <ol className="ruled -mx-4 sm:mx-0 sm:border-x">
                   {top.map((p, i) => (
-                    <li key={p.id} className="flex items-center gap-3 px-3 py-2 text-sm">
+                    <li key={p.id} className="flex min-h-12 items-center gap-3 bg-card px-4 text-[15px]">
                       <span className="w-5 font-bold text-muted-foreground">{i + 1}</span>
                       <Link href={`/players/${p.id}`} className="flex-1 truncate font-semibold hover:underline">{p.full_name}</Link>
                       <span className="text-xs text-muted-foreground">{p.college?.short_name}</span>
-                      <span className="font-display text-lg font-black tabular-nums">{p.value}</span>
+                      <span className="font-score text-2xl">{p.value}</span>
                     </li>
                   ))}
                 </ol>
               </Section>
             ) : null}
             <Section title="Rules">
-              <SimpleMarkdown text={sport.rules_md} className="rounded-xl border bg-card px-4 text-sm" />
+              <SimpleMarkdown text={sport.rules_md} className="rounded-md border bg-card px-4 text-sm" />
               {sport.rulebook_url ? (
                 <Button asChild variant="outline" className="mt-3">
                   <a href={sport.rulebook_url} target="_blank" rel="noopener noreferrer"><FileText />Full rulebook (PDF)</a>

@@ -4,12 +4,17 @@ import { cn } from "@/lib/utils";
 import { TeamBadge } from "./team-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 
-const FORM: Record<string, string> = { W: "bg-emerald-600", D: "bg-zinc-500", L: "bg-red-600" };
+/** Form by shape, not hue: a win is filled ink, a draw is outlined, a loss is dashed and muted. */
+const FORM: Record<string, string> = {
+  W: "bg-foreground text-background border-foreground",
+  D: "border-strong text-foreground",
+  L: "border-dashed border-strong/60 text-muted-foreground",
+};
 
 export function StandingsTable({ rows, title, qualify = 2, forLabel = "F", againstLabel = "A", showDraws = true }: { rows: Standing[]; title?: string; qualify?: number; forLabel?: string; againstLabel?: string; showDraws?: boolean }) {
   return (
-    <div className="rounded-xl border bg-card">
-      {title ? <h3 className="border-b px-3 py-2 font-display text-lg font-bold">{title}</h3> : null}
+    <div className="rounded-md border bg-card">
+      {title ? <h3 className="border-b px-3 py-2 font-display text-lg">{title}</h3> : null}
       <Table>
         <caption className="sr-only">{title ?? "Standings"}</caption>
         <TableHeader>
@@ -29,8 +34,11 @@ export function StandingsTable({ rows, title, qualify = 2, forLabel = "F", again
         </TableHeader>
         <TableBody>
           {rows.map((r) => (
-            <TableRow key={r.team_id} className={cn(r.rank && r.rank <= qualify && "border-l-2 border-l-primary")}>
-              <TableCell className="font-bold">{r.rank}</TableCell>
+            <TableRow key={r.team_id} className={cn(r.rank && r.rank <= qualify && "shadow-[inset_4px_0_0_var(--strong)]")}>
+              <TableCell className="font-score text-xl">
+                {r.rank}
+                {r.rank && r.rank <= qualify ? <span className="sr-only"> (qualifying place)</span> : null}
+              </TableCell>
               <TableCell>
                 <Link href={`/teams/${r.team_id}`} className="flex items-center gap-2 font-semibold hover:underline">
                   <TeamBadge college={r.team?.college} size="sm" />
@@ -44,11 +52,11 @@ export function StandingsTable({ rows, title, qualify = 2, forLabel = "F", again
               <TableCell className="hidden text-right sm:table-cell">{Number(r.score_for)}</TableCell>
               <TableCell className="hidden text-right sm:table-cell">{Number(r.score_against)}</TableCell>
               <TableCell className="text-right">{Number(r.score_for) - Number(r.score_against) > 0 ? "+" : ""}{Number(r.score_for) - Number(r.score_against)}</TableCell>
-              <TableCell className="text-right font-display text-base font-black">{Number(r.points)}</TableCell>
+              <TableCell className="text-right font-score text-2xl">{Number(r.points)}</TableCell>
               <TableCell className="hidden md:table-cell">
                 <span className="flex gap-1">
                   {r.form.map((f, i) => (
-                    <span key={i} className={cn("grid size-5 place-items-center rounded text-[10px] font-bold text-white", FORM[f])} aria-label={{ W: "won", D: "drew", L: "lost" }[f]}>
+                    <span key={i} className={cn("grid size-6 place-items-center rounded-[3px] border-2 text-xs font-bold", FORM[f])} aria-label={{ W: "won", D: "drew", L: "lost" }[f]}>
                       {f}
                     </span>
                   ))}
@@ -58,6 +66,7 @@ export function StandingsTable({ rows, title, qualify = 2, forLabel = "F", again
           ))}
         </TableBody>
       </Table>
+      {qualify ? <p className="border-t px-3 py-2 text-sm text-muted-foreground">The dark edge marks the top {qualify}, who go through.</p> : null}
     </div>
   );
 }

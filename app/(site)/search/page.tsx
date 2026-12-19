@@ -26,8 +26,8 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       {q && !results.length ? <Empty>Nothing found for “{q}”.</Empty> : null}
       {groups.map((g) => (
         <section key={g.k} className="mb-6" aria-labelledby={`g-${g.k}`}>
-          <h2 id={`g-${g.k}`} className="mb-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">{KIND[g.k]}</h2>
-          <ul className="divide-y rounded-xl border bg-card">
+          <h2 id={`g-${g.k}`} className="mb-2 text-xs font-bold text-muted-foreground">{KIND[g.k]}</h2>
+          <ul className="divide-y rounded-md border bg-card">
             {g.rows.map((r) => (
               <li key={`${r.kind}-${r.id}`}>
                 <Link href={r.href} className="block px-4 py-3 hover:bg-muted/40">

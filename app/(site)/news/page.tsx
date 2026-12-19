@@ -14,13 +14,13 @@ export default async function NewsPage() {
   const news = posts.filter((p) => p.kind === "news");
   return (
     <PageShell>
-      <PageTitle title="News" kicker="Stories & announcements" />
+      <PageTitle title="News" />
       <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
         <Section title="Stories">
           <ul className="grid gap-4 sm:grid-cols-2">
             {news.map((p) => (
               <li key={p.id}>
-                <Link href={`/news/${p.id}`} className="block overflow-hidden rounded-xl border bg-card hover:border-primary/60">
+                <Link href={`/news/${p.id}`} className="block overflow-hidden rounded-md border bg-card hover:border-strong">
                   {p.cover_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={p.cover_url} alt="" className="aspect-[16/9] w-full object-cover" loading="lazy" />
@@ -37,7 +37,7 @@ export default async function NewsPage() {
         <Section title="Announcements">
           <ul className="space-y-2">
             {announcements.map((p) => (
-              <li key={p.id} className="rounded-xl border bg-card p-3 text-sm">
+              <li key={p.id} className="rounded-md border bg-card p-3 text-sm">
                 <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   {p.is_pinned ? <Pin className="size-3 text-primary" aria-label="Pinned" /> : null}
                   {fmtDateTime(p.published_at)}

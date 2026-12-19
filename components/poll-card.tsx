@@ -65,7 +65,7 @@ export function PollCard({ poll }: { poll: Poll }) {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary">
+        <div className="flex items-center gap-2 text-xs font-bold text-primary">
           <Vote className="size-3.5" aria-hidden />
           {poll.kind === "mvp" ? "MVP vote" : poll.kind === "winner" ? "Who wins?" : "Poll"}
           {!poll.is_open ? <span className="text-muted-foreground">· Closed</span> : null}

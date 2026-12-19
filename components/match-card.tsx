@@ -2,54 +2,67 @@
 import Link from "next/link";
 import { MapPin } from "lucide-react";
 import { useLiveMatch } from "./realtime-matches";
-import { LiveBadge } from "./live-badge";
+import { DelayedPlate, LiveBadge, ResultPlate, WalkoverPlate } from "./live-badge";
 import { ScoreNumber } from "./score-number";
-import { SportChip } from "./sport-icon";
+import { SportIcon } from "./sport-icon";
 import { TeamBadge } from "./team-badge";
 import { MatchClock } from "./match-clock";
-import { Countdown } from "./countdown";
+import { MinutesUntil } from "./countdown";
 import { useNow } from "@/hooks/use-now";
-import { Badge } from "./ui/badge";
-import { fmtDateTime, fmtTime, STAGE_LABEL } from "@/lib/format";
+import { fmtTime, STAGE_LABEL } from "@/lib/format";
 import { templateOf, type Match } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+/** Status by plate shape and a word, so it reads even when a college colour shares the hue. */
 export function MatchStatusPill({ match, countdown }: { match: Match; countdown?: boolean }) {
   const now = useNow();
   switch (match.status) {
     case "live":
-      return <LiveBadge />;
+      return <LiveBadge detail={<MatchClock clock={match.clock} template={templateOf(match)} />} />;
     case "delayed":
-      return <Badge variant="warning">Delayed</Badge>;
+      return <DelayedPlate>Delayed{match.status_note ? `, ${match.status_note}` : ""}</DelayedPlate>;
     case "completed":
-      return <Badge variant="muted">FT</Badge>;
+      return <ResultPlate />;
     case "walkover":
-      return <Badge variant="muted">W/O</Badge>;
+      return <WalkoverPlate />;
     case "cancelled":
-      return <Badge variant="muted" className="line-through">Cancelled</Badge>;
+      return <span className="text-[13px] font-bold text-muted-foreground line-through decoration-2">Cancelled</span>;
     default: {
-      const soon = now != null && Date.parse(match.scheduled_at) - now < 3 * 3600_000;
-      return countdown && soon ? (
-        <Badge variant="secondary" className="font-mono">
-          <Countdown to={match.scheduled_at} />
-        </Badge>
-      ) : (
-        <span className="text-xs font-semibold text-muted-foreground">{fmtTime(match.scheduled_at)}</span>
+      const ms = now == null ? null : Date.parse(match.scheduled_at) - now;
+      return (
+        <span className="inline-flex items-baseline gap-2">
+          <span className="font-display text-[17px] leading-none">{fmtTime(match.scheduled_at)}</span>
+          {countdown && ms != null && ms > 0 && ms < 3 * 3600_000 ? (
+            <MinutesUntil to={match.scheduled_at} className="text-[13px] font-semibold text-muted-foreground" />
+          ) : null}
+        </span>
       );
     }
   }
 }
 
 export function matchLabel(m: Match) {
-  return [m.category?.name, m.title ?? STAGE_LABEL[m.stage]].filter(Boolean).join(" · ");
+  return [m.category?.name, m.title ?? STAGE_LABEL[m.stage]].filter(Boolean).join(", ");
 }
 
+/** A score is set big only when it is a number-like value; "Yet to bat" and similar stay at text size. */
+const isNumeric = (v: unknown) => typeof v === "number" || (typeof v === "string" && /^[\d\s/().½–-]+$/.test(v));
+
+/**
+ * One match as a full-width row. Lists wrap rows in `ruled` so rows are divided by
+ * rules rather than floating as cards.
+ */
 export function MatchCard({ match: initial, countdown, compact }: { match: Match; countdown?: boolean; compact?: boolean }) {
   const m = useLiveMatch(initial);
   const sport = m.category?.sport;
   const d = m.score?.display;
   const finished = m.status === "completed" || m.status === "walkover";
+  const started = m.status !== "scheduled" && m.status !== "cancelled";
   const headToHead = Boolean(m.home_team_id || m.away_team_id);
+  const template = templateOf(m);
+  /** In set sports the small number is the current set/game score: box it, like a TV scorebug. */
+  const boxedSub = template === "sets" || template === "tennis" || template === "frames";
+
   const row = (side: "home" | "away") => {
     const team = side === "home" ? m.home : m.away;
     const score = d ? d[side] : side === "home" ? m.home_score : m.away_score;
@@ -57,61 +70,81 @@ export function MatchCard({ match: initial, countdown, compact }: { match: Match
     const won = finished && m.winner_team_id && team?.id === m.winner_team_id;
     const lost = finished && m.winner_team_id && team && team.id !== m.winner_team_id;
     return (
-      <div className={cn("flex items-center gap-3", lost && "opacity-60")}>
-        <TeamBadge college={team?.college} size="sm" />
-        <span className={cn("min-w-0 flex-1 truncate text-[15px] font-semibold", won && "font-black")}>{team?.name ?? "TBD"}</span>
-        {sub ? <span className="text-xs tabular-nums text-muted-foreground">{sub}</span> : null}
-        {m.status !== "scheduled" ? (
-          <ScoreNumber value={score} className={cn("min-w-8 text-right font-display text-xl font-black", won && "text-primary")} />
+      <div className="flex min-h-10 items-center gap-2.5">
+        <TeamBadge college={team?.college} size="md" />
+        <span className={cn("min-w-0 flex-1 truncate text-lg font-bold leading-tight", lost && "font-semibold text-muted-foreground")}>
+          {team?.name ?? "To be decided"}
+          {won ? <span className="sr-only"> (winner)</span> : null}
+        </span>
+        {started && sub ? (
+          boxedSub ? (
+            <span className="min-w-7 shrink-0 rounded-[3px] border-2 border-strong px-1 text-center font-score text-xl leading-6" aria-label={`${sub} in this set`}>
+              {sub}
+            </span>
+          ) : (
+            <span className="shrink-0 text-sm font-medium text-muted-foreground">{sub}</span>
+          )
+        ) : null}
+        {started ? (
+          isNumeric(score) ? (
+            <ScoreNumber value={score} className={cn("min-w-9 text-right font-score text-[40px]", lost && "text-muted-foreground")} />
+          ) : (
+            <span className="shrink-0 text-right text-[15px] font-semibold text-muted-foreground">{score}</span>
+          )
         ) : null}
       </div>
     );
   };
 
+  const meta =
+    m.status === "live" || m.status === "delayed" ? d?.detail : finished ? m.result_summary : null;
+
   return (
     <Link
       href={`/matches/${m.id}`}
-      className={cn(
-        "group block rounded-xl border bg-card p-3.5 shadow-sm transition-colors hover:border-primary/60 focus-visible:border-primary",
-        m.status === "live" && "border-live/50 bg-gradient-to-br from-live/10 to-card",
-      )}
-      aria-label={`${sport?.name ?? ""} ${matchLabel(m)}: ${m.home?.name ?? m.title ?? "TBD"} versus ${m.away?.name ?? "TBD"}, ${m.status}`}
+      className="group block bg-card px-4 py-3 hover:bg-accent/60 focus-visible:relative focus-visible:z-10"
+      aria-label={`${sport?.name ?? ""}, ${matchLabel(m)}: ${m.home?.name ?? m.title ?? "To be decided"} versus ${m.away?.name ?? "to be decided"}, ${m.status}`}
     >
-      <div className="mb-2.5 flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          {sport ? <SportChip sport={sport} /> : null}
-          <span className="truncate text-xs text-muted-foreground">{matchLabel(m)}</span>
-        </div>
+      <div className="mb-1.5 flex items-center justify-between gap-3">
         <MatchStatusPill match={m} countdown={countdown} />
+        <span className="flex min-w-0 items-center gap-1.5 text-sm">
+          {sport ? <SportIcon icon={sport.icon} /> : null}
+          <span className="truncate">
+            <span className="font-semibold">{sport?.name}</span>
+            <span className="text-muted-foreground"> {matchLabel(m)}</span>
+          </span>
+        </span>
       </div>
       {headToHead ? (
-        <div className="space-y-1.5">
+        <div>
           {row("home")}
           {row("away")}
         </div>
       ) : (
-        <div className="font-display text-lg font-bold">{m.title ?? STAGE_LABEL[m.stage]}</div>
+        <div className="py-1 text-lg font-bold">{m.title ?? STAGE_LABEL[m.stage]}</div>
       )}
-      {!compact ? (
-        <div className="mt-2.5 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-          <span className="truncate">
-            {m.status === "live" ? (
-              <MatchClock clock={m.clock} template={templateOf(m)} className="font-semibold text-live" />
-            ) : finished ? (
-              m.result_summary
-            ) : (
-              fmtDateTime(m.scheduled_at)
-            )}
-            {m.status === "live" && d?.detail ? <span className="ml-2">{d.detail}</span> : null}
-          </span>
+      {!compact && (meta || m.venue) ? (
+        <div className="mt-1 flex items-center justify-between gap-3 text-sm font-medium text-muted-foreground">
+          <span className="min-w-0 truncate">{meta}</span>
           {m.venue ? (
             <span className="inline-flex shrink-0 items-center gap-1">
-              <MapPin className="size-3" aria-hidden />
+              <MapPin className="size-3.5" aria-hidden />
               {m.venue.short_name ?? m.venue.name}
             </span>
           ) : null}
         </div>
       ) : null}
     </Link>
+  );
+}
+
+/** Ruled list of match rows; two columns on wide screens. */
+export function MatchList({ matches, countdown, className }: { matches: Match[]; countdown?: boolean; className?: string }) {
+  return (
+    <div className={cn("ruled -mx-4 sm:mx-0 sm:border-x lg:grid-cols-2", className)}>
+      {matches.map((m) => (
+        <MatchCard key={m.id} match={m} countdown={countdown} />
+      ))}
+    </div>
   );
 }

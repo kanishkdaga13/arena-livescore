@@ -1,119 +1,76 @@
 import Link from "next/link";
-import { Radio, Timer, Trophy } from "lucide-react";
-import { getLeaderboard, getLiveMatches, getPolls, getPosts, getRecentResults, getSettings, getTicker, getUpcoming } from "@/lib/queries";
-import { MatchCard } from "@/components/match-card";
+import { getColleges, getLeaderboard, getLiveMatches, getRecentResults, getTicker, getUpcoming } from "@/lib/queries";
+import { MatchList } from "@/components/match-card";
 import { AnnouncementTicker } from "@/components/ticker";
-import { LeaderboardTable } from "@/components/leaderboard-table";
-import { PollCard } from "@/components/poll-card";
+import { MyCollegeBlock } from "@/components/home/my-college";
+import { NextUpBoard } from "@/components/home/next-up";
+import { TeamBadge } from "@/components/team-badge";
 import { Empty, PageShell, Section } from "@/components/section";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { festDayNumber, relative } from "@/lib/format";
 
 export const revalidate = 15;
 
 export default async function Home() {
-  const [settings, live, upcoming, results, ticker, board, news, polls] = await Promise.all([
-    getSettings(),
+  const [live, upcoming, results, ticker, board, colleges] = await Promise.all([
     getLiveMatches(),
     getUpcoming(6),
-    getRecentResults(6),
+    getRecentResults(4),
     getTicker(),
     getLeaderboard(),
-    getPosts("news"),
-    getPolls({ openOnly: true }),
+    getColleges(),
   ]);
-  const now = new Date().toISOString();
-  const day = festDayNumber(now, settings?.starts_on ?? null);
-  const totalDays = settings?.starts_on && settings.ends_on ? festDayNumber(settings.ends_on, settings.starts_on) : null;
 
   return (
     <>
-      <section className="stripes border-b">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-4 px-4 py-6 sm:py-10">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.25em] text-primary">
-              {settings?.edition ?? "Arena"}
-              {day && totalDays && day >= 1 && day <= totalDays ? ` · Day ${day} of ${totalDays}` : ""}
-            </p>
-            <h1 className="mt-1 font-display text-5xl font-black uppercase italic leading-[0.9] tracking-tight sm:text-7xl">
-              {live.length ? (
-                <>
-                  <span className="text-live">{live.length}</span> live now
-                </>
-              ) : (
-                "Game on"
-              )}
-            </h1>
-            <p className="mt-2 max-w-md text-muted-foreground">{settings?.tagline ?? "Live scores from the BITS Hyderabad inter-college sports fest."}</p>
-          </div>
-          <div className="flex gap-2">
-            <Button asChild>
-              <Link href="/fixtures">All fixtures</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href="/leaderboard">Medal table</Link>
-            </Button>
-          </div>
-        </div>
-      </section>
       <AnnouncementTicker posts={ticker} />
+      <MyCollegeBlock colleges={colleges.map((c) => ({ id: c.id, short_name: c.short_name, color: c.color }))} />
 
-      <PageShell>
-        <Section title={<><Radio className="size-5 text-live" aria-hidden />Live now</>} id="live" href="/fixtures?status=live">
-          {live.length ? (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {live.map((m) => <MatchCard key={m.id} match={m} />)}
-            </div>
-          ) : (
-            <Empty>No matches are live right now. Check what&apos;s starting soon below.</Empty>
-          )}
+      <PageShell className="pt-4">
+        <h1 className="sr-only">Arena live scores</h1>
+
+        <Section
+          id="live"
+          title={
+            <>
+              Live now
+              <span className="font-score text-[22px] text-muted-foreground" aria-label={`${live.length} matches`}>{live.length}</span>
+            </>
+          }
+          href="/fixtures?status=live"
+          linkLabel="All live"
+        >
+          {live.length ? <MatchList matches={live} /> : <Empty>Nothing is live right now. The next matches are below.</Empty>}
         </Section>
 
-        <Section title={<><Timer className="size-5 text-primary" aria-hidden />Starting soon</>} id="soon" href="/fixtures?status=upcoming">
-          {upcoming.length ? (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {upcoming.map((m) => <MatchCard key={m.id} match={m} countdown />)}
-            </div>
-          ) : (
-            <Empty>Nothing scheduled in the next few hours.</Empty>
-          )}
+        <Section id="next" title="Next up" href="/fixtures" linkLabel="Full schedule">
+          {upcoming.length ? <NextUpBoard matches={upcoming} /> : <Empty>No more matches today. Check the full schedule for tomorrow.</Empty>}
         </Section>
 
-        <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
-          <div>
-            <Section title="Latest results" href="/fixtures?status=results">
-              <div className="grid gap-3 sm:grid-cols-2">
-                {results.map((m) => <MatchCard key={m.id} match={m} />)}
-              </div>
-            </Section>
-            {news.length ? (
-              <Section title="News" href="/news">
-                <ul className="grid gap-3 sm:grid-cols-2">
-                  {news.slice(0, 4).map((p) => (
-                    <li key={p.id}>
-                      <Link href={`/news/${p.id}`} className="block h-full rounded-xl border bg-card p-4 hover:border-primary/60">
-                        <p className="text-xs text-muted-foreground">{relative(p.published_at)}</p>
-                        <h3 className="mt-1 font-display text-xl font-bold leading-tight">{p.title}</h3>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </Section>
-            ) : null}
-          </div>
-          <aside className="space-y-8">
-            <Section title={<><Trophy className="size-5 text-primary" aria-hidden />Championship</>} id="championship" href="/leaderboard">
-              <Card className="p-2">
-                <LeaderboardTable rows={board} limit={6} />
-              </Card>
-            </Section>
-            {polls.slice(0, 2).map((p) => (
-              <PollCard key={p.id} poll={p} />
-            ))}
-          </aside>
+        <div className="grid gap-x-8 lg:grid-cols-[1fr_360px]">
+          <Section id="results" title="Results" href="/fixtures?status=results" linkLabel="All results">
+            <MatchList matches={results} className="lg:grid-cols-1" />
+          </Section>
+
+          <Section id="championship" title="Championship" href="/leaderboard" linkLabel="Full table">
+            <ol className="ruled -mx-4 sm:mx-0 sm:border-x">
+              {board.slice(0, 5).map((r) => (
+                <li key={r.college_id} className="bg-card">
+                  <Link href={`/colleges/${r.college_id}`} className="flex min-h-12 items-center gap-3 px-4 hover:bg-accent/60">
+                    <span className="w-5 font-score text-2xl">{r.rank}</span>
+                    <TeamBadge college={r} size="md" />
+                    <span className="flex-1 truncate text-[17px] font-bold">
+                      {r.short_name}
+                      <span className="ml-2 text-sm font-medium text-muted-foreground" aria-label={`${r.gold} gold, ${r.silver} silver, ${r.bronze} bronze`}>
+                        {r.gold}G {r.silver}S {r.bronze}B
+                      </span>
+                    </span>
+                    <span className="font-score text-[28px]">{Number(r.points)}</span>
+                    <span className="sr-only">points</span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </Section>
         </div>
-        <p className="sr-only">Page generated {now}</p>
       </PageShell>
     </>
   );

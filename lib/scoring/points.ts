@@ -35,7 +35,7 @@ export const points: Engine<PointsState> = {
     return {
       home: String(s.home),
       away: String(s.away),
-      detail: s.periods.length > 1 ? s.periods.map(([h, a], i) => `${label} ${i + 1}: ${h}-${a}`).join(" · ") : config.target ? `Game to ${config.target}` : undefined,
+      detail: s.periods.length > 1 ? s.periods.map(([h, a], i) => `${label} ${i + 1}: ${h}-${a}`).join(", ") : config.target ? `Game to ${config.target}` : undefined,
     };
   },
 
