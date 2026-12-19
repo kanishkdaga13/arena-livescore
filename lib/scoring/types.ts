@@ -11,7 +11,8 @@ export type ScoringTemplate =
   | "field"
   | "chess"
   | "lifting"
-  | "frames";
+  | "frames"
+  | "points";
 
 /** An event as stored in match_events (only the fields engines care about). */
 export interface ScoreEvent {

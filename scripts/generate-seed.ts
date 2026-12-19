@@ -75,13 +75,13 @@ insert("fest_settings", {
   id: 1,
   name: "Arena",
   edition: "Arena 2027",
-  tagline: "Play hard. Play fair. Play Arena.",
+  tagline: "South India's largest sports festival, at BITS Pilani, Hyderabad Campus.",
   starts_on: raw("(now() at time zone 'Asia/Kolkata')::date - 1"),
   ends_on: raw("(now() at time zone 'Asia/Kolkata')::date + 2"),
   registration_open: true,
   registration_url: "https://example.com/arena-registration",
   registration_info:
-    "Colleges register through their sports secretary. Each college may send one team per team event and up to two entries per individual event. Accommodation is provided on campus on a first-come basis; bring your college ID and the signed eligibility form.",
+    "Arena is contested by college contingents: register your college's teams through your sports secretary. Accommodation on campus is first come, first served. Entry fees are per event and are announced with registrations (for reference, Arena 2019 fees ranged from ₹50 for athletics to ₹7,500 for cricket). Questions: arena@hyderabad.bits-pilani.ac.in.",
   rulebook_url: null,
 });
 
@@ -119,7 +119,7 @@ const newPlayer = (collegeId: string, gender: "men" | "women", key: string) => {
 type Team = { id: string; name: string; college: (typeof colleges)[number]; squad: string[] };
 type Timing = { at: Raw; status: "scheduled" | "live" | "completed"; liveMinutes?: number };
 
-const LIVE = new Set(["cricket/Men", "football/Men", "basketball/Men", "volleyball/Men", "badminton/Men's Singles", "kabaddi/Men", "tennis/Men's Singles", "snooker/Open Singles"]);
+const LIVE = new Set(["cricket/Boys", "football/Boys", "basketball/Boys", "volleyball/Boys", "badminton/Boys", "kabaddi/Boys", "frisbee/Mixed", "snooker/Open"]);
 
 let slot = 0;
 const day = (d: number, i: number): Timing => ({ at: IST_DAY(d - 2, hhmm(8 * 60 + ((slot + i) % 11) * 60)), status: d < 2 ? "completed" : "scheduled" });
@@ -222,9 +222,9 @@ function simulate(template: ScoringTemplate, config: Record<string, unknown>, ho
       let st = engine.init(config);
       for (let f = 0; f < 9; f++) {
         let h = 0, a = 0;
-        for (let k = 0; k < int(3, 7); k++) {
+        for (let k = 0; k < (config.unit === "Rubber" ? int(2, 3) : int(3, 7)); k++) {
           const side = sideOf();
-          const value = config.unit === "Board" ? int(1, 8) : int(4, 45);
+          const value = config.unit === "Rubber" ? 1 : config.unit === "Board" ? int(1, 8) : config.unit === "Rack" ? 1 : int(4, 45);
           evs.push({ type: "frame_points", side, player_id: sq(side)[0], payload: { value } });
           if (side === "home") h += value; else a += value;
         }
@@ -233,6 +233,29 @@ function simulate(template: ScoringTemplate, config: Record<string, unknown>, ho
         st = evs.reduce((s, e) => engine.apply(s, e, config), engine.init(config));
         if ((st as { finished: boolean }).finished) break;
       }
+      return evs;
+    }
+    case "points": {
+      const target = config.target ? Number(config.target) : null;
+      const periods = target ? 2 : 4;
+      let h = 0, a = 0;
+      for (let p = 1; p <= periods; p++) {
+        evs.push({ type: "period_start", period: p, clock_seconds: (p - 1) * 900 });
+        for (let k = 0; k < (target ? 9 : int(4, 9)); k++) {
+          const side = sideOf();
+          evs.push({ type: "score", side, player_id: pick(sq(side).slice(0, 9)), period: p, clock_seconds: (p - 1) * 900 + k * 90, payload: { value: 1 } });
+          if (side === "home") h++; else a++;
+          if (target && (h >= target || a >= target)) return evs;
+        }
+        evs.push({ type: "period_end", period: p, clock_seconds: p * 900 });
+      }
+      if (target) {
+        while (h < target && a < target) {
+          const side = sideOf();
+          evs.push({ type: "score", side, period: 2, payload: { value: 1 } });
+          if (side === "home") h++; else a++;
+        }
+      } else if (h === a) evs.push({ type: "score", side: sideOf(), period: periods, payload: { value: 1 } });
       return evs;
     }
     case "cricket": {
@@ -396,18 +419,7 @@ function addMatch(opts: {
 }
 
 // ---------- individual events -------------------------------------------------
-function individualEvent(sport: SportSeed, catKey: string, categoryId: string, template: "race" | "field" | "lifting", name: string, entrants: Team[], progress: string) {
-  const base = (() => {
-    if (template === "lifting") return 0;
-    if (/100 m Men/.test(name)) return 10.9;
-    if (/100 m Women/.test(name)) return 12.6;
-    if (/400 m/.test(name)) return 51;
-    if (/50 m Freestyle Men/.test(name)) return 25.8;
-    if (/50 m Freestyle Women/.test(name)) return 29.9;
-    if (/Breaststroke/.test(name)) return 72;
-    if (/Long Jump/.test(name)) return 6.9;
-    return 10.5; // shot put women
-  })();
+function individualEvent(sport: SportSeed, catKey: string, categoryId: string, template: "race" | "field" | "lifting", base: number, entrants: Team[], progress: string) {
   const perf = () => (template === "race" ? +(base * (1 + rand() * 0.12)).toFixed(2) : +(base * (0.75 + rand() * 0.25)).toFixed(2));
   const lifting = (): LiftDetails => {
     const att = (start: number): Attempt[] => [0, 1, 2].map((k) => ({ kg: start + k * 7.5, good: rand() > 0.25 }));
@@ -511,7 +523,7 @@ for (const [si, sport] of SPORTS.entries()) {
     });
 
     if (cat.format === "heats") {
-      individualEvent(sport, catKey, categoryId, cat.template!, cat.name, teams, cat.progress);
+      individualEvent(sport, catKey, categoryId, cat.template as "race" | "field" | "lifting", cat.base ?? 60, teams, cat.progress);
       continue;
     }
 
@@ -599,13 +611,17 @@ for (const m of liveMatches) {
 }
 
 const posts = [
-  { kind: "announcement", title: "Opening ceremony at 6 PM on the Football Ground. All contingents report by 5:30.", ticker: true, pinned: true },
-  { kind: "announcement", title: "Badminton matches moved to Sports Complex courts 3–6 for the rest of today.", ticker: true },
+  { kind: "announcement", title: "Welcome to Arena! Report to the registration desk with your college ID and contingent list.", ticker: true, pinned: true },
+  { kind: "announcement", title: "Live scores for every ground and court are on this site. Follow your college for alerts.", ticker: true },
   { kind: "announcement", title: "Free water and ORS at every venue. Stay hydrated!", ticker: true },
   { kind: "announcement", title: "Lost & found desk is at the Sports Complex reception.", ticker: true },
-  { kind: "news", title: "Day 1 wrap: upsets in football and a record in the pool", body: "The first day of Arena delivered drama across the board. Group A of the football competition was blown open, while the 50 m freestyle final produced a new meet record. Catch every result on the fixtures page." },
-  { kind: "news", title: "Chess: a nail-biting final round decides the team title", body: "Four rounds of rapid chess came down to the last board. Full Swiss standings are now on the Chess page." },
+  {
+    kind: "news",
+    title: "Arena through the years",
+    body: "Arena began in 2013 and has grown from a few hundred players into one of the biggest college sports meets in Telangana.\n\n- **2017:** more than 3,000 students from across the country took part.\n- **2018:** about 3,500 contenders. Visiting colleges included NIT Warangal, NIT Trichy, IIT Madras, IIT Kanpur, JNTU and Osmania University, and BITS Goa and Dubai came for the Inter-BITS events. The host campus won gold in chess, team table tennis and team tennis.\n- **2019:** a 24-team football tournament ended with the host campus beating IIIT Hyderabad in the final. IIITH had come through two penalty shoot-outs, against IARE in the quarter-final and BITS Goa in the semi-final.\n- **2025 (6–9 February):** Mahindra University's swimmers won 3 gold, 3 silver and 2 bronze.\n- **2026:** \"Shadows Rising\", with 20 sports from cricket to kho kho, skating and 8-ball pool.",
+  },
   { kind: "news", title: "How the overall championship is scored", body: "Every gold earns 10 points, silver 6 and bronze 4. Team sports are weighted ×2. The super admin can change the table from the admin panel; the leaderboard updates instantly." },
+  { kind: "news", title: "Demo data notice", body: "Fixtures, scores and player names on this site are generated demo data for testing. Sports, categories and participating colleges are based on past editions of Arena. Replace them with the real draw before the fest." },
 ];
 posts.forEach((p, i) =>
   insert("posts", {
@@ -631,10 +647,11 @@ SPORTS.forEach((s, i) => {
 ].forEach((s, i) => insert("sponsors", { id: uuid(`sponsor:${i}`), name: s.name, tier: s.tier, logo_url: null, website: null, sort_order: i, active: true }));
 
 [
+  { name: "Arena Organising Committee", role: "General queries · arena@hyderabad.bits-pilani.ac.in", phone: null },
   { name: "Sports Secretary", role: "Arena overall coordinator", phone: "+91 90000 00001" },
   { name: "Registrations Desk", role: "Registration and accommodation", phone: "+91 90000 00002" },
   { name: "Medical Room", role: "First aid, Sports Complex", phone: "+91 90000 00003" },
-].forEach((c, i) => insert("contacts", { id: uuid(`contact:${i}`), name: c.name, role: c.role, sport_id: null, phone: c.phone, email: null, sort_order: i }));
+].forEach((c, i) => insert("contacts", { id: uuid(`contact:${i}`), name: c.name, role: c.role, sport_id: null, phone: c.phone, email: i === 0 ? "arena@hyderabad.bits-pilani.ac.in" : null, sort_order: i }));
 SPORTS.forEach((s, i) =>
   insert("contacts", { id: uuid(`contact:sport:${s.slug}`), name: `${s.name} Coordinator`, role: `${s.name} coordinator`, sport_id: uuid(`sport:${s.slug}`), phone: `+91 90000 ${String(100 + i).padStart(5, "0")}`, email: null, sort_order: 100 + i }));
 

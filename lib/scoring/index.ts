@@ -4,6 +4,7 @@ import { cricket } from "./cricket";
 import { frames } from "./frames";
 import { goals } from "./goals";
 import { kabaddi } from "./kabaddi";
+import { points } from "./points";
 import { sets } from "./sets";
 import { tennis } from "./tennis";
 import type { DescribeContext, Display, Engine, ScoreEvent, ScoringTemplate, TemplateConfig } from "./types";
@@ -19,6 +20,7 @@ export const ENGINES: Partial<Record<ScoringTemplate, Engine<any>>> = {
   kabaddi,
   chess,
   frames,
+  points,
 };
 
 export const isHeadToHead = (t: ScoringTemplate) => t in ENGINES;
@@ -35,7 +37,8 @@ export const TEMPLATE_LABELS: Record<ScoringTemplate, string> = {
   field: "Measured event (higher is better)",
   chess: "Chess boards",
   lifting: "Powerlifting (squat, bench, deadlift)",
-  frames: "Frames or boards (snooker, carrom)",
+  frames: "Frames, boards or rubbers (snooker, pool, carrom, team ties)",
+  points: "Points race (frisbee, kho kho, generic)",
 };
 
 /** Events that every template understands; they never change the score. */
@@ -81,7 +84,7 @@ export function describeEvent(
 
 export function periodName(template: ScoringTemplate, n: number) {
   if (template === "basketball") return n <= 4 ? `Q${n}` : `OT${n - 4}`;
-  if (template === "goals" || template === "kabaddi") return n === 1 ? "first half" : n === 2 ? "second half" : `extra time ${n - 2}`;
+  if (template === "goals" || template === "kabaddi" || template === "points") return n === 1 ? "first half" : n === 2 ? "second half" : `extra time ${n - 2}`;
   if (template === "cricket") return `innings ${n}`;
   return `period ${n}`;
 }

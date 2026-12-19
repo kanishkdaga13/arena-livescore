@@ -21,7 +21,8 @@ create type public.scoring_template as enum (
   'field',       -- measured events, higher is better (jumps, throws)
   'chess',       -- board results, Swiss standings
   'lifting',     -- powerlifting attempts and totals
-  'frames'       -- carrom boards, snooker frames
+  'frames',      -- carrom boards, snooker/pool frames, rubbers in a team tie
+  'points'       -- generic points race: ultimate frisbee, kho kho
 );
 
 create type public.match_status as enum ('scheduled', 'live', 'delayed', 'completed', 'cancelled', 'walkover');
